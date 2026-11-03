@@ -1,4 +1,4 @@
-"""Split paired-frame manifests by subject using the existing 10/2/3 split."""
+"""Split paired-frame manifests by subject into train/validation/test (10/2/3)."""
 import argparse
 import csv
 import json
@@ -41,10 +41,41 @@ def split_manifest(manifest, split_path, output_dir):
     return report
 
 
+def split_five_folds(manifest, split_dir, output_dir):
+    subjects = [f'p{i:02d}' for i in range(15)]
+    # Check the source before creating any fold artifacts.
+    with manifest.open(newline='', encoding='utf-8') as stream:
+        actual = {row['subject'] for row in csv.DictReader(stream)}
+    if actual != set(subjects):
+        raise ValueError('Five folds require all subjects p00-p14')
+    split_dir.mkdir(parents=True, exist_ok=True)
+    reports = {}
+    for fold in range(5):
+        start = fold * 3
+        test = subjects[start:start + 3]
+        validation = [subjects[(start + 3 + i) % 15] for i in range(2)]
+        split = {'train': [s for s in subjects if s not in test + validation],
+                 'validation': validation, 'test': test}
+        name = f'fold_{fold + 1}'
+        split_path = split_dir / f'{name}.json'
+        split_path.write_text(json.dumps(split, indent=2), encoding='utf-8')
+        reports[name] = split_manifest(manifest, split_path, output_dir / name)
+    (output_dir / 'summary.json').write_text(json.dumps(reports, indent=2), encoding='utf-8')
+    return reports
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--manifest', type=Path, default=Path('data/manifests/mpiigaze_frames.csv'))
     parser.add_argument('--split', type=Path, default=Path('configs/splits/smoke.json'))
-    parser.add_argument('--output-dir', type=Path, default=Path('data/manifests/splits'))
+    parser.add_argument('--five-folds', action='store_true', help='Generate five subject folds')
+    parser.add_argument('--split-dir', type=Path, default=Path('configs/splits/five_fold'))
+    parser.add_argument('--output-dir', type=Path)
     args = parser.parse_args()
-    print(json.dumps(split_manifest(args.manifest, args.split, args.output_dir), indent=2))
+    if args.five_folds:
+        report = split_five_folds(args.manifest, args.split_dir,
+                                 args.output_dir or Path('data/manifests/five_fold'))
+    else:
+        report = split_manifest(args.manifest, args.split,
+                                args.output_dir or Path('data/manifests/splits'))
+    print(json.dumps(report, indent=2))

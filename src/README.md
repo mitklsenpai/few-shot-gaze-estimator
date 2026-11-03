@@ -7,4 +7,6 @@
 - `evaluation/`: angular metrics, support/query disjoint, macro subject statistics.
 - `visualization/`: calibration curves và phân tích pose shift.
 
-Các thư mục hiện là khung dự án, chưa phải pipeline huấn luyện đã triển khai.
+`losses.py` đã có angular loss cho gaze 3D, chuẩn hóa độ dài ngay trong loss.
+Pipeline preprocessing nằm ở `scripts/process_mpiigaze.py`; giữ nguyên ảnh
+36×60, gaze 3D và pose Rodrigues từng mắt. Chưa triển khai huấn luyện model.

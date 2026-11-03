@@ -13,7 +13,10 @@ conda activate C:\vnu\lab\project\pet-project\.conda
 ```
 
 Dataset MPIIGaze Normalized đã tải và audit: 15 người, 521 file MAT,
-213.658 frame, 427.316 ảnh mắt grayscale 36×60. Đã tạo manifest và subject splits.
+213.658 frame, 427.316 ảnh mắt grayscale 36×60. Pipeline tạo MAT cho 5 fold
+10 train/2 val/3 test theo người, ảnh float32 `[0,1]`, giữ kích thước `1×36×60`,
+gaze 3D và pose Rodrigues từng mắt. Có Dataset/DataLoader đọc từng frame và
+angular loss chuẩn hóa vector. [Cách xử lý và tạo batch](datasets/README.md).
 Chưa huấn luyện hoặc báo cáo số liệu accuracy. Môi trường dùng Python 3.12
 và PyTorch 2.14.1+cu126 có sẵn. CNN forward/backward đã chạy trên CPU và GPU MX330.
 
@@ -29,12 +32,12 @@ Hai PDF người dùng cung cấp được giữ cục bộ trong `references/`,
 ```text
 configs/       Cấu hình dataset và subject splits
 data/          Archive, dữ liệu gốc, manifests và báo cáo audit
-datasets/      Dataset loaders (bước tiếp theo)
+datasets/      Dataset/DataLoader cho MAT processed
 models/        Eye encoder, head-pose encoder, regressor, adapter (bước tiếp theo)
 src/           preprocessing, training, calibration, inference, evaluation, visualization
 experiments/   Cấu hình và kết quả thí nghiệm
 scripts/       Tải, giải nén, audit dữ liệu và kiểm tra tài liệu
-tests/         Kiểm thử preparation, sau đó mở rộng sang model/geometry
+tests/         Kiểm thử preparation, fold, processing, DataLoader và angular loss
 checkpoints/   Model checkpoints cục bộ
 notebooks/     Phân tích khám phá
 docs/          Thiết kế và related work

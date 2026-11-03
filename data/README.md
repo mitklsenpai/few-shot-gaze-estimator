@@ -29,11 +29,17 @@ python -m unittest discover -s tests -v
 ```
 
 - `raw/`: archive gốc và dữ liệu Normalized/metadata được chọn; không đổi ảnh gốc.
-- `processed/`: dành cho dữ liệu chuyển đổi sau khi khóa quy ước hình học.
+- `processed/mpiigaze/`: 5 fold MAT v7.3, mỗi fold 10 train/2 val/3 test subjects;
+  ảnh float32 `[0,1]`, giữ nguyên `1×36×60`, gaze 3D và pose Rodrigues từng mắt.
 - `manifests/mpiigaze_frames.csv`: mỗi dòng một frame, hai mắt vẫn là một shot.
 - `reports/archive.json`: SHA-256 cục bộ, không phải checksum do tác giả công bố.
 - `reports/mpiigaze_audit.json`: schema, số mẫu thật, hash từng MAT.
-- `configs/splits/`: smoke và 15 outer folds, mỗi fold 12 train/2 val/1 test subjects.
+- `configs/splits/`: smoke, LOPO 12/2/1 và `five_fold/` 10/2/3 theo người.
+
+Pipeline hiện tại và hướng dẫn Dataset/DataLoader: [datasets/README.md](../datasets/README.md).
+Chạy `python -m scripts.process_mpiigaze`, sau đó
+`python -m scripts.check_processed_mpiigaze` từ thư mục gốc.
+MAT processed và báo cáo sinh ra được giữ cục bộ, không commit ảnh vào Git.
 
 Chỉ coi dataset sẵn sàng sau khi archive được kiểm tra và audit thành công.
 Không huấn luyện từ `.part`. Không đưa ảnh hoặc PDF tham khảo vào Git.

@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from scripts.split_mpiigaze import split_manifest
+from scripts.split_mpiigaze import split_five_folds, split_manifest
 
 
 class SplitTests(unittest.TestCase):
@@ -55,6 +55,23 @@ class SplitTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'do not match'):
             self.run_split()
         self.assertFalse(self.output.exists())
+
+    def test_five_folds_cover_every_subject_once_in_test(self):
+        reports = split_five_folds(self.manifest, self.root / 'configs', self.output)
+        test_subjects = []
+        for fold, report in enumerate(reports.values()):
+            groups = {name: set(part['subjects']) for name, part in report.items()}
+            self.assertEqual([len(groups[n]) for n in ('train', 'validation', 'test')],
+                             [10, 2, 3])
+            self.assertFalse(groups['train'] & groups['validation'])
+            self.assertFalse(groups['train'] & groups['test'])
+            self.assertFalse(groups['validation'] & groups['test'])
+            self.assertEqual(set.union(*groups.values()), set(self.subjects))
+            self.assertEqual(report['test']['subjects'], self.subjects[fold * 3:fold * 3 + 3])
+            self.assertEqual(sum(part['paired_frames'] for part in report.values()), 30)
+            test_subjects.extend(report['test']['subjects'])
+        self.assertCountEqual(test_subjects, self.subjects)
+        self.assertEqual(reports['fold_5']['validation']['subjects'], ['p00', 'p01'])
 
 
 if __name__ == '__main__':
