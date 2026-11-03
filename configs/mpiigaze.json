@@ -1,0 +1,13 @@
+{
+  "dataset": "MPIIGaze Normalized",
+  "source_url": "https://datasets.d2.mpi-inf.mpg.de/MPIIGaze/MPIIGaze.tar.gz",
+  "raw_root": "data/raw/MPIIGaze",
+  "manifest": "data/manifests/mpiigaze_frames.csv",
+  "smoke_split": "configs/splits/smoke.json",
+  "image_size": [36, 60],
+  "head_pose_input": "Rodrigues rotation vector; convert to pitch/yaw before training",
+  "gaze_input": "normalized 3D direction; preserve each eye coordinate frame",
+  "shots": [0, 1, 3, 5, 9, 10],
+  "trial_seeds": [1000, 1001, 1002],
+  "note": "Smoke configuration only; full evaluation uses 30 trials and outer subject folds."
+}

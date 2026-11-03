@@ -1,0 +1,16 @@
+[
+  {
+    "file": "2010szymondeja-pracdypl.pdf",
+    "bytes": 6888528,
+    "sha256": "58671196685a8e81ae11662ebb365b9b5669aa967ebc4341c0722d6e14d6c834",
+    "pages": 74,
+    "text_extraction_note": "Font encoding may need repair for the Polish Deja PDF."
+  },
+  {
+    "file": "2404.15435v1.pdf",
+    "bytes": 8156770,
+    "sha256": "f050a6c7b9a970f71d237ad634c60fb5dfc3490e361f2985e0bbe6115e71ee03",
+    "pages": 37,
+    "text_extraction_note": "Font encoding may need repair for the Polish Deja PDF."
+  }
+]

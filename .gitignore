@@ -205,6 +205,17 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
+# Local research assets (not redistributed)
+/references/*.pdf
+/data/raw/*
+/data/processed/*
+/data/manifests/*
+/data/reports/*
+!/data/**/.gitkeep
+/checkpoints/*
+!/checkpoints/.gitkeep
+/experiments/runs/
+
 # Ruff stuff:
 .ruff_cache/
 
