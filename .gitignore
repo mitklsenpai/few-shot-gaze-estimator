@@ -214,6 +214,13 @@ tempCodeRunnerFile.py
 !/data/**/.gitkeep
 /checkpoints/*
 !/checkpoints/.gitkeep
+/check_point/**
+!/check_point/fold_*/
+!/check_point/fold_*/best.pt
+!/check_point/fold_*/result.json
+!/check_point/fold_*/history.json
+!/check_point/results.json
+/check_point_smoke/
 /experiments/runs/
 
 # Ruff stuff:

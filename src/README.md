@@ -7,6 +7,7 @@
 - `evaluation/`: angular metrics, support/query disjoint, macro subject statistics.
 - `visualization/`: calibration curves và phân tích pose shift.
 
-`losses.py` đã có angular loss cho gaze 3D, chuẩn hóa độ dài ngay trong loss.
+`losses.py` có cosine loss hai mắt và angular error theo độ, chuẩn hóa vector nội bộ.
 Pipeline preprocessing nằm ở `scripts/process_mpiigaze.py`; giữ nguyên ảnh
-36×60, gaze 3D và pose Rodrigues từng mắt. Chưa triển khai huấn luyện model.
+36×60, gaze 3D và pose Rodrigues từng mắt. `train.py` huấn luyện ResNet18 theo 5 fold,
+chọn checkpoint bằng validation angular error. Xem `docs/training.md`.
