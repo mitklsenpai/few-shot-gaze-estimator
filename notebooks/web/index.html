@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eye Tracking · Hiệu chuẩn</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="app">
+    <main id="workspace" class="workspace">
+      <header class="masthead">
+        <a class="brand" href="/" aria-label="Eye Tracking trang chủ"><span class="eye-icon" aria-hidden="true"></span> Eye Tracking</a>
+        <span class="local-badge">LOCAL</span>
+      </header>
+      <div id="error" class="notice error" role="alert" hidden></div>
+      <section id="setup">
+        <div class="intro"><p class="eyebrow">THIẾT LẬP PHIÊN</p><h1>Chọn cách theo dõi<br>điểm nhìn của bạn.</h1><p>Hiệu chuẩn ít mẫu. Theo dõi trực tiếp. Đánh giá bằng 20 điểm.</p></div>
+        <form id="settings-form">
+          <div class="settings-grid">
+            <section class="panel">
+              <h2><span class="step">01</span> Hiệu chuẩn</h2>
+              <fieldset><legend>Số ảnh có nhãn</legend>
+                <div class="shot-options">
+                  <label class="shot"><input type="radio" name="k" value="0"><strong>0</strong><span>Baseline</span></label>
+                  <label class="shot"><input type="radio" name="k" value="5"><strong>5</strong><span>Năm ảnh</span></label>
+                  <label class="shot"><input type="radio" name="k" value="9" checked><strong>9</strong><span>Chín ảnh</span></label>
+                </div>
+                <p class="hint" id="shot-hint">K=9: chọn đúng 9 ảnh từ lượt thu tại 9 vị trí, không phải 9 vị trí × nhiều ảnh.</p>
+              </fieldset>
+              <label class="field">Phương pháp<select name="method" id="method"><option value="screen_ridge">Screen Ridge</option><option value="bias_3d">Bias 3D</option><option value="feature_residual_ridge">Residual Ridge</option><option id="advanced-option" value="advanced_eye_head_pose">Advanced Calibration (Eye + Head Pose)</option></select></label>
+              <p id="method-hint" class="hint"></p>
+              <div id="advanced-settings" hidden>
+                <label class="gaze-check"><input type="checkbox" name="reuse_advanced"> Dùng lại profile tương thích nếu có</label>
+                <label class="gaze-check"><input type="checkbox" name="debug_gaze"> Debug điểm nhìn gốc, hiệu chỉnh và mục tiêu</label>
+              </div>
+              <label class="field" id="geometry-field" hidden>File hình học camera–màn hình<input name="geometry" placeholder="G:/…/my_geometry.json" autocomplete="off"><span class="hint">Đường dẫn JSON trên máy chạy server. Nhãn từ hình học ước lượng sẽ được ghi rõ trong báo cáo.</span></label>
+            </section>
+            <section class="panel">
+              <h2><span class="step">02</span> Lọc nhiễu</h2>
+              <fieldset class="filters"><legend class="sr-only">Chọn bộ lọc</legend>
+                <label class="filter"><input type="radio" name="smoother" value="none"><span><strong>Không lọc</strong><small>Dùng tọa độ dự đoán trực tiếp trước khi hiển thị.</small></span></label>
+                <label class="filter"><input type="radio" name="smoother" value="kalman"><span><strong>Kalman</strong><small>Giảm rung bằng vị trí và vận tốc; cân bằng độ ổn định và phản hồi.</small></span></label>
+                <label class="filter"><input type="radio" name="smoother" value="kalman_ema" checked><span><strong>Kalman + EMA</strong><small>Mượt hơn, nhưng có thể theo mắt chậm hơn.</small></span></label>
+              </fieldset>
+              <div class="ema"><label for="ema">Mức làm mượt EMA <output id="ema-value">0.40</output></label><input id="ema" name="ema_alpha" type="range" min="0" max="1" step="0.05" value="0.4"><p class="hint">0: tắt EMA · Gần 1: mượt hơn, trễ hơn.</p></div>
+            </section>
+          </div>
+          <section class="session-fields"><label class="field">Người dùng<input name="participant" value="myself" required maxlength="80"></label><label class="field">Camera<input name="camera" type="number" min="0" max="9" value="0" required><span class="hint">0 là webcam mặc định.</span></label></section>
+          <details id="paths" class="paths"><summary>Đường dẫn mô hình và nơi lưu <span>Tự điền từ Google Drive</span></summary><div class="path-fields">
+            <label class="field">Checkpoint<input name="checkpoint" required autocomplete="off"></label>
+            <label class="field">Thư mục kết quả<input name="output_root" required autocomplete="off"></label>
+            <label class="field">Mô hình khuôn mặt<input name="face_model" required autocomplete="off"></label>
+            <label class="field">Mô hình landmark<input name="landmark_model" required autocomplete="off"></label>
+          </div></details>
+          <details class="paths gaze-settings"><summary>Hiển thị ánh nhìn</summary>
+            <div class="gaze-actions">
+              <label class="gaze-check"><input id="gaze-enabled" type="checkbox" checked> Hiển thị</label>
+              <label class="gaze-mode-choice">Kiểu hiển thị
+                <select id="gaze-mode"><option value="glow">Vùng sáng</option><option value="heatmap">Bản đồ nhìn trực tiếp</option></select>
+              </label>
+              <button id="gaze-demo" type="button" aria-pressed="false">Thử bằng chuột</button>
+            </div>
+            <div id="glow-settings">
+            <div class="gaze-settings-grid">
+              <label class="field">Màu vùng sáng<input type="color" data-gaze-setting="color" value="#8175ff"></label>
+              <label class="field"><span>Bán kính <output>100 px</output></span><input type="range" data-gaze-setting="radius" data-unit="px" min="25" max="210" value="100"></label>
+              <label class="field"><span>Độ mờ Gaussian <output>25 px</output></span><input type="range" data-gaze-setting="blur" data-unit="px" min="0" max="65" value="25"></label>
+              <label class="field"><span>Độ đậm <output>0.65</output></span><input type="range" data-gaze-setting="opacity" min="0" max="1" step="0.01" value="0.65"></label>
+              <label class="field"><span>Hệ số EMA hiển thị <output>0.25</output></span><input type="range" data-gaze-setting="smoothing" min="0" max="1" step="0.01" value="0.25"></label>
+              <label class="field"><span>Vệt sáng <output>300 ms</output></span><input type="range" data-gaze-setting="trailDuration" data-unit="ms" min="0" max="600" step="10" value="300"></label>
+              <label class="field"><span>Thời gian mờ dần <output>250 ms</output></span><input type="range" data-gaze-setting="fadeOut" data-unit="ms" min="50" max="800" step="10" value="250"></label>
+              <label class="field"><span>FPS hiển thị <output>60</output></span><input type="range" data-gaze-setting="targetFps" min="15" max="120" step="5" value="60"></label>
+            </div>
+            <p class="hint">Vùng sáng bắt đầu nhạt và chuyển sang màu ấm khi bạn giữ ánh nhìn. EMA hiển thị chạy riêng với bộ lọc đánh giá.</p>
+            </div>
+            <p id="heatmap-hint" class="hint" hidden>Các điểm nhìn trong 0,5 giây gần nhất chồng lên nhau. Vùng nhìn lâu hơn có màu ấm hơn.</p>
+          </details>
+          <div class="setup-footer"><p>Chạy CPU trên máy này.<br>Vùng sáng hiển thị trong trình duyệt.</p><button class="primary" id="continue" type="submit" disabled>Tiếp tục <span aria-hidden="true">→</span></button></div>
+        </form>
+      </section>
+      <section id="ready" class="ready" hidden>
+        <p class="eyebrow">SẴN SÀNG</p><h1>Nhấn <kbd>SPACE</kbd><br>để bắt đầu.</h1>
+        <p id="ready-settings"></p><p id="ready-instructions">Nhìn theo chấm sáng. Các điểm tự chuyển theo chiều kim đồng hồ.</p>
+        <div class="ready-flow"><span>Hiệu chuẩn</span><span>→</span><span>Theo dõi</span><span>→</span><span>F · Đánh giá 20 điểm</span></div>
+        <p class="hint">Bắt đầu sẽ mở toàn màn hình và webcam trên máy chạy server. Giữ nguyên kích thước và mức zoom trong phiên.</p>
+        <p class="save-location">Lưu tại <span id="ready-path"></span></p>
+        <div class="actions"><button id="back" type="button">Quay lại</button><button id="start" type="button" class="primary">Bắt đầu · SPACE</button></div>
+      </section>
+      <section id="report" hidden>
+        <div class="report-heading"><div><p class="eyebrow">KẾT QUẢ PHIÊN</p><h1>Đánh giá 20 điểm.</h1><p id="report-status"></p></div><button id="resume" class="primary">Trở lại theo dõi</button></div>
+        <div class="metrics" id="metrics"></div>
+        <div class="table-wrap"><table id="comparison"><caption>K=0, 5, 9 · cùng dữ liệu evaluation · trung bình 5 seed</caption><thead><tr><th>K</th><th>Sai số (px)</th><th>Cải thiện</th></tr></thead><tbody></tbody></table></div>
+        <div class="table-wrap" id="method-filter-wrap" hidden><table id="method-filter-comparison"><caption>So sánh hiệu chuẩn và lọc nhiễu trên cùng dữ liệu · trung bình 5 seed</caption><thead><tr><th>Hiệu chuẩn</th><th>K</th><th>Bộ lọc</th><th>Sai số (px)</th><th>Độ rung RMS (px)</th><th>Dự đoán hợp lệ</th><th>Seed thành công</th></tr></thead><tbody></tbody></table></div>
+        <p id="comparison-error" class="hint"></p><p class="save-location">Đã lưu tại <span id="report-path"></span></p>
+        <div class="downloads" id="downloads"></div><div class="actions"><button id="finish" type="button">Kết thúc phiên</button></div>
+      </section>
+      <footer class="page-footer">Mỗi ảnh được chọn là một mẫu calibration. Bộ lọc chỉ làm mượt hiển thị; dữ liệu gốc vẫn được lưu.</footer>
+    </main>
+    <section id="stage" class="stage" aria-label="Màn hình theo dõi điểm nhìn" hidden>
+      <div class="stage-top"><div><strong id="stage-title">Hiệu chuẩn</strong><span id="stage-status" aria-live="polite"></span></div><div class="stage-actions"><select id="stage-gaze-mode" aria-label="Kiểu hiển thị ánh nhìn" hidden><option value="glow">Vùng sáng</option><option value="heatmap">Bản đồ nhìn trực tiếp</option></select><button id="gaze-toggle" type="button" aria-pressed="true" hidden>Hiển thị</button><button id="stop" type="button">Dừng · Esc</button></div></div>
+      <div id="targets"></div>
+      <div class="calibration-cue" hidden>
+        <p id="calibration-instruction"></p>
+        <p id="calibration-countdown" aria-hidden="true"></p>
+      </div>
+      <section id="advanced-guide" aria-labelledby="advanced-guide-title" hidden>
+        <h2 id="advanced-guide-title"></h2>
+        <p id="advanced-guide-instruction"></p>
+        <div class="guide-preview" aria-hidden="true">
+          <img id="advanced-preview" alt="" hidden>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path class="guide-shade" fill-rule="evenodd"/>
+            <ellipse/>
+          </svg>
+        </div>
+        <p id="advanced-guide-status" role="status"></p>
+        <button type="button" id="advanced-continue" disabled>Start Calibration</button>
+      </section>
+      <div id="advanced-fitting" role="status" hidden>
+        <span class="spinner" aria-hidden="true"></span>
+        <p>Đang tính hiệu chỉnh cá nhân…</p>
+      </div>
+      <div id="advanced-debug" hidden>
+        <span title="Gaze gốc"></span><span title="Gaze hiệu chỉnh"></span><span title="Mục tiêu"></span>
+        <p>Gaze gốc <b>●</b> · Hiệu chỉnh <b>●</b> · Mục tiêu <b>●</b></p>
+      </div>
+      <section id="advanced-review" hidden>
+        <h2>Kết quả hiệu chuẩn nâng cao</h2><p id="advanced-verdict"></p>
+        <div class="table-wrap"><table><caption>Sai số trên mẫu dùng để fit · pixel vật lý</caption>
+          <thead><tr><th>Phương pháp</th><th>Pha</th><th>TB</th><th>Median</th><th>P90</th><th>RMS trong điểm</th><th>Mẫu</th></tr></thead><tbody></tbody>
+        </table></div>
+        <div id="advanced-downloads" class="downloads"></div>
+        <div class="actions"><button id="recalibrate" type="button">Hiệu chuẩn lại</button><button id="accept-advanced" type="button" class="primary">Tiếp tục theo dõi</button></div>
+      </section>
+      <div class="stage-bottom"><p id="stage-help">Nhìn vào chấm sáng. Tự chuyển điểm khi thu đủ ảnh.</p><button id="evaluate" type="button" hidden>Đánh giá 20 điểm · F</button><button id="retry" type="button" hidden>Thu lại điểm · R</button></div>
+    </section>
+    <canvas id="gaze-overlay" class="gaze-overlay" aria-hidden="true" hidden></canvas>
+    <div id="busy" class="busy" role="status" aria-live="polite" hidden><span class="spinner"></span><p id="busy-text">Đang chuẩn bị…</p></div>
+  </div>
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

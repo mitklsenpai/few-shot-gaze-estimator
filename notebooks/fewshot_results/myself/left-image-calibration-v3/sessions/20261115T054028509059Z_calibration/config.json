@@ -1,0 +1,245 @@
+{
+  "participant": "myself",
+  "checkpoint": "G:\\My Drive\\GazeEstimation\\checkpoints\\LOPO\\p01\\best.pth",
+  "checkpoint_sha256": "d1d6caeb0fe6affba80b41159b8723f26ca0546a9948ffb1bcbabb180c157475",
+  "preprocessing": "left-image-calibration-v3",
+  "normalization": "mpiigaze-original-SR-left-36x60",
+  "input_eye": "left",
+  "input_hw": [
+    36,
+    60
+  ],
+  "screen_size_px": [
+    1920,
+    1080
+  ],
+  "camera_index": 0,
+  "camera_hfov": 60.0,
+  "camera_size_px": [
+    640,
+    480
+  ],
+  "geometry": {
+    "screen_size_px": [
+      1920,
+      1080
+    ],
+    "screen_size_mm": [
+      345.0,
+      194.0
+    ],
+    "screen_origin_camera_mm": [
+      172.5,
+      0.0,
+      0.0
+    ],
+    "screen_rotation_camera": [
+      [
+        -1.0,
+        0.0,
+        0.0
+      ],
+      [
+        0.0,
+        1.0,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        -1.0
+      ]
+    ],
+    "quality": "estimated"
+  },
+  "geometry_label_quality": "estimated",
+  "seed": 42,
+  "method": "screen_ridge",
+  "K": 9,
+  "ridge_lambda": 1.0,
+  "smoother": "kalman_ema",
+  "ema_alpha": 0.4,
+  "device": "cpu",
+  "torch_version": "2.14.1+cu126",
+  "numpy_version": "2.5.2",
+  "source_sha256": {
+    "model.py": "7f2c9c86bcb4eb3980b611855613459745aac7828035df0abf5fbd005035e304",
+    "calibration.py": "37f384719cf7cf3609f46808a02bdb810108f4010d6748e1b177f6e6f1a469b4",
+    "mpiigaze_normalization.py": "261726105b70cbe217a61295b1448e18f7041a5a1bbdbb3e6ac5c0f536826592",
+    "screen_geometry.py": "42bd7fa980b7ea330f9f3904cfd6c58cf2b26e51a8885f9d6e051d94ae3ee87b",
+    "gaze_filter.py": "a0073873d42c47cd83572b3c88835a12708db5e1bec6b912b38c0f0b270cbc4d",
+    "dev_evaluation.py": "b470f623ea6f0fd21d94aa226636c35430b39f4b4530ef06d12be412f6cf0602",
+    "fewshot_left_eye_opencv.py": "bc9f88331ab7b1449bc777d5132887c9f2109421196dc34addb1f6eec46b508e"
+  },
+  "role": "calibration",
+  "capture_id": "ad0a9df268d44f10b80db362e020c985",
+  "K_counting": "number of individual labelled eye images selected from this pool",
+  "schema_version": 3,
+  "points": [
+    [
+      0.10005211047420531,
+      0.10009267840593142
+    ],
+    [
+      0.5002605523710266,
+      0.10009267840593142
+    ],
+    [
+      0.8999478895257946,
+      0.10009267840593142
+    ],
+    [
+      0.10005211047420531,
+      0.5004633920296571
+    ],
+    [
+      0.5002605523710266,
+      0.5004633920296571
+    ],
+    [
+      0.8999478895257946,
+      0.5004633920296571
+    ],
+    [
+      0.10005211047420531,
+      0.8999073215940686
+    ],
+    [
+      0.5002605523710266,
+      0.8999073215940686
+    ],
+    [
+      0.8999478895257946,
+      0.8999073215940686
+    ]
+  ],
+  "point_order": [
+    3,
+    0,
+    7,
+    2,
+    4,
+    6,
+    1,
+    5,
+    8
+  ],
+  "trials": [
+    {
+      "fixation_id": 0,
+      "point_id": 3,
+      "onset": 29227.156,
+      "window_start": 29228.156,
+      "window_end": 29229.687,
+      "ended_at": 29242.171,
+      "direction": "right",
+      "status": "failed",
+      "reason": "timeout_or_insufficient_frames",
+      "valid_frames": 27
+    },
+    {
+      "fixation_id": 1,
+      "point_id": 0,
+      "onset": 29242.187,
+      "window_start": 29243.187,
+      "window_end": 29244.687,
+      "ended_at": 29257.203,
+      "direction": "right",
+      "status": "failed",
+      "reason": "timeout_or_insufficient_frames",
+      "valid_frames": 28
+    },
+    {
+      "fixation_id": 2,
+      "point_id": 7,
+      "onset": 29257.234,
+      "window_start": 29258.234,
+      "window_end": 29259.765,
+      "ended_at": 29272.234,
+      "direction": "left",
+      "status": "failed",
+      "reason": "timeout_or_insufficient_frames",
+      "valid_frames": 30
+    },
+    {
+      "fixation_id": 3,
+      "point_id": 2,
+      "onset": 29272.265,
+      "window_start": 29273.265,
+      "window_end": 29274.765,
+      "ended_at": 29287.281,
+      "direction": "down",
+      "status": "failed",
+      "reason": "timeout_or_insufficient_frames",
+      "valid_frames": 28
+    },
+    {
+      "fixation_id": 4,
+      "point_id": 4,
+      "onset": 29287.312,
+      "window_start": 29288.312,
+      "window_end": 29289.812,
+      "ended_at": 29302.328,
+      "direction": "left",
+      "status": "failed",
+      "reason": "timeout_or_insufficient_frames",
+      "valid_frames": 28
+    },
+    {
+      "fixation_id": 5,
+      "point_id": 6,
+      "onset": 29302.343,
+      "window_start": 29303.343,
+      "window_end": 29304.875,
+      "ended_at": 29317.343,
+      "direction": "down",
+      "status": "failed",
+      "reason": "timeout_or_insufficient_frames",
+      "valid_frames": 31
+    },
+    {
+      "fixation_id": 6,
+      "point_id": 1,
+      "onset": 29317.359,
+      "window_start": 29318.359,
+      "window_end": 29319.859,
+      "ended_at": 29332.359,
+      "direction": "left",
+      "status": "failed",
+      "reason": "timeout_or_insufficient_frames",
+      "valid_frames": 29
+    },
+    {
+      "fixation_id": 7,
+      "point_id": 5,
+      "onset": 29332.39,
+      "window_start": 29333.39,
+      "window_end": 29334.906,
+      "ended_at": 29347.39,
+      "direction": "down",
+      "status": "failed",
+      "reason": "timeout_or_insufficient_frames",
+      "valid_frames": 30
+    },
+    {
+      "fixation_id": 8,
+      "point_id": 8,
+      "onset": 29347.421,
+      "window_start": 29348.421,
+      "window_end": 29349.937,
+      "ended_at": 29362.421,
+      "direction": "left",
+      "status": "failed",
+      "reason": "timeout_or_insufficient_frames",
+      "valid_frames": 30
+    }
+  ],
+  "status": "incomplete",
+  "timing": {
+    "settle": 1.0,
+    "duration": 1.5,
+    "timeout": 15.0,
+    "min_frames": 10,
+    "confirm": true
+  }
+}

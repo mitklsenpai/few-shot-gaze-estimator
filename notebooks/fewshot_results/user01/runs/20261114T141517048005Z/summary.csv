@@ -1,0 +1,2 @@
+﻿run_id,participant,k,method,query_points,query_frames,mean_px,std_px,median_px,rmse_px,p90_px,mean_screen_diagonal_pct
+20261114T141517048005Z,user01,0,baseline,9,100,707.0238055555556,214.50880605578433,674.94939,735.3801872050919,1002.305256,32.095034014944076

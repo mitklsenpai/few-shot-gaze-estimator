@@ -1,0 +1,29 @@
+{
+  "raw_uv": {
+    "n_scored_targets": 0,
+    "n_valid_predictions": 0,
+    "valid_prediction_percent": 0.0
+  },
+  "calibrated_uv": {
+    "n_scored_targets": 0,
+    "n_valid_predictions": 0,
+    "valid_prediction_percent": 0.0
+  },
+  "smoothed_uv": {
+    "n_scored_targets": 0,
+    "n_valid_predictions": 0,
+    "valid_prediction_percent": 0.0
+  },
+  "n_processed_frames": 2509,
+  "n_valid_frames": 2472,
+  "valid_tracking_percent": 98.5253088880032,
+  "n_accepted_targets": 0,
+  "n_failed_targets": 9,
+  "n_rejected_attempts": 0,
+  "mean_processing_ms": 21.971303308093855,
+  "p90_processing_ms": 31.9999999992433,
+  "processed_fps": 18.598146136792767,
+  "max_tracking_loss_seconds": 0.25,
+  "aggregation": "frame mean within each accepted fixation, then equal-weight mean over targets; invalid predictions excluded from error but counted in coverage",
+  "tracking_denominator": "processed webcam frames, not camera sensor frames or redraws"
+}

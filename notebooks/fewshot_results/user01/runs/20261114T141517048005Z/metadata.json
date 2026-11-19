@@ -1,0 +1,92 @@
+{
+  "participant": "user01",
+  "checkpoint": "G:\\My Drive\\GazeEstimation\\checkpoints\\LOPO\\p00\\best.pth",
+  "checkpoint_sha256": "50c145747639cf39b4e112b1594d89b3a0b1af0f02e80cc3e8514d1d3b0bd13f",
+  "physical_geometry_mm": {
+    "screen_width": 345.0,
+    "screen_height": 194.0,
+    "eye_screen_distance": 600.0
+  },
+  "input_eye": "left",
+  "input_hw": [
+    36,
+    60
+  ],
+  "description": "LEFT eye; screen-space approximate evaluation, NOT MPIIGaze angular error",
+  "query_points": [
+    [
+      0.27,
+      0.28
+    ],
+    [
+      0.62,
+      0.28
+    ],
+    [
+      0.76,
+      0.28
+    ],
+    [
+      0.27,
+      0.61
+    ],
+    [
+      0.62,
+      0.61
+    ],
+    [
+      0.76,
+      0.61
+    ],
+    [
+      0.27,
+      0.78
+    ],
+    [
+      0.62,
+      0.78
+    ],
+    [
+      0.76,
+      0.78
+    ]
+  ],
+  "calibration_points": [
+    [
+      0.17,
+      0.17
+    ],
+    [
+      0.5,
+      0.17
+    ],
+    [
+      0.83,
+      0.17
+    ],
+    [
+      0.17,
+      0.5
+    ],
+    [
+      0.5,
+      0.5
+    ],
+    [
+      0.83,
+      0.5
+    ],
+    [
+      0.17,
+      0.83
+    ],
+    [
+      0.5,
+      0.83
+    ],
+    [
+      0.83,
+      0.83
+    ]
+  ]
+}
