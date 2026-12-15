@@ -1,0 +1,70 @@
+.account,.playChoice,#eloResult,.tier{display:flex;align-items:center}
+.account{margin-left:auto;gap:14px}
+.account #help{width:40px;height:40px;padding:0;border-radius:50%}
+#help .lucide{width:23px;height:23px}
+#avatar,.face{display:grid;place-items:center;border-radius:50%;width:38px;height:38px;padding:0;border:1px solid #43efda77;background:#103334;color:var(--mint);font-weight:700}
+#avatar:hover{background:#18494a;border-color:var(--mint)}
+#player label{padding:4px 0 8px}
+#nickname{display:block;font:inherit;box-sizing:border-box;width:100%;height:46px;padding:0 14px;color:white;background:#0a111c;border:1px solid #435169;border-radius:9px}
+#nickname:focus-visible,#avatar:focus-visible,.playChoice button:focus-visible{outline:2px solid var(--mint);outline-offset:3px}
+#profileError{color:#ff9285}
+#nameHint{font-size:13px}
+#dotMeta{height:auto;min-height:56px;gap:4px;flex-wrap:wrap;padding-block:8px}
+.playChoice{background:#0b1420;border:1px solid var(--line);border-radius:10px;padding:3px}
+.playChoice button{padding:7px 12px;font-size:13px;gap:6px}
+.playChoice .lucide{width:16px;height:16px}
+.playChoice [aria-pressed=true]{color:var(--mint);background:#183f42}
+#ranked[aria-pressed=true]{color:#ffda36;background:#40371f}
+#eloResult{justify-content:space-between;gap:10px;flex-wrap:wrap;padding:5px 12px;margin:10px 0;background:#0b1420;border:1px solid var(--line);border-radius:9px;font-weight:600}
+#leaderboard{max-width:1150px;margin:0 auto 36px}
+#leaderboard h1{margin-bottom:6px}
+#refreshBoard{border:1px solid #435169;padding:10px 14px}
+.boardGrid{display:grid;grid-template-columns:minmax(0,1fr) 338px;align-items:start;gap:20px}
+.boardGrid article{padding:22px}
+.boardGrid aside{display:grid;gap:16px}
+.boardGrid article p{font-size:13px}
+.myRank h2{margin:8px 0 16px;overflow-wrap:anywhere}
+.myRank button{width:100%}
+.eloGuide h2{margin-bottom:6px}
+#tiers{margin:14px 0;border-block:1px solid var(--line)}
+.tier{gap:12px;padding:11px 0;font-size:13px}
+.tier b{color:var(--level);gap:7px}
+.tier b:before{content:'';width:8px;height:8px;background:var(--level);border-radius:50%}
+.tier span{color:var(--gray)}
+.tier strong{margin-left:auto;font:500 14px 'IBM Plex Mono',monospace}
+#boardStatus:not(:empty){padding:36px 12px;text-align:center}
+#standings{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+#standings th,#standings td{text-align:left;border-bottom:1px solid var(--line);padding:15px 12px}
+#standings th{font-weight:500;color:var(--gray);font-size:13px;background:#101824}
+#standings td:first-child{width:80px;color:var(--gray)}
+#standings td:nth-child(2){overflow-wrap:anywhere}
+#standings :is(th,td):last-child{text-align:right;font-family:'IBM Plex Mono',monospace}
+.mine{color:var(--mint)}
+#standings .mine{background:#17383b}
+#podium:not(:empty){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:10px;margin:8px auto 24px}
+.place{--medal:#bccbdf;--height:62px;text-align:center;display:grid;justify-items:center;gap:6px}
+.place:nth-child(1){grid-column:2;grid-row:1;--medal:#ffda36;--height:90px}
+.place:nth-child(3){--medal:#ffa479;--height:46px}
+.place .face{width:54px;height:54px;margin-bottom:6px;font-size:18px;border:2px solid var(--medal);background:#111c2b;color:var(--medal);box-shadow:0 0 0 5px color-mix(in srgb,var(--medal) 10%,transparent)}
+.place strong{font-size:16px;overflow-wrap:anywhere;max-width:100%}
+.place span:not(.face){font:500 13px 'IBM Plex Mono',monospace;color:var(--gray)}
+.place b{margin-top:8px;width:100%;height:var(--height);border-radius:10px 10px 2px 2px;background:linear-gradient(color-mix(in srgb,var(--medal) 18%,transparent),transparent);border-top:2px solid var(--medal);justify-content:center;color:var(--medal);font-size:22px}
+@media(max-width:1190px){
+  .wrap.bar{gap:12px}.bar .brand{padding:0;border:0}.bar nav{gap:2px}
+}
+@media(max-width:980px){
+  .wrap.bar{flex-wrap:wrap;height:auto;padding-top:10px;gap:6px}
+  .bar nav{order:3;width:100%;height:48px;justify-content:space-between}
+  .boardGrid{grid-template-columns:1fr}.boardGrid aside{grid-row:1;grid-template-columns:1fr 1fr}
+}
+@media(max-width:620px){
+  .bar nav button{flex:1;padding:7px 1px;gap:2px;font-size:12px}
+  .bar nav .lucide,.bar nav small{display:none}
+  .account{gap:5px}
+  #leaderboard .heading{margin:18px 0}.boardGrid article{padding:14px}
+  .boardGrid aside{display:contents}.myRank{grid-row:1}.eloGuide{grid-row:3}
+  .boardGrid{gap:12px}.place strong{font-size:13px}
+  #standings th,#standings td{padding:12px 6px}
+  #standings td:first-child{width:52px}
+  #dotMeta{justify-content:center;gap:6px}
+}
