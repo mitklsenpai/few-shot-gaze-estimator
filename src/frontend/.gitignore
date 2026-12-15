@@ -1,0 +1,5 @@
+.vercel
+.env*
+dist-static/
+p06.onnx
+board-url.txt

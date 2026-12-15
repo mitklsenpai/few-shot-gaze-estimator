@@ -1,0 +1,1 @@
+{"name":"gaze-lab-mvp","private":true,"type":"module","scripts":{"build":"node build.js","build:static":"node build.js --static"},"dependencies":{"@fontsource/be-vietnam-pro":"^5.3.1","@fontsource/ibm-plex-mono":"^5.3.2","@mediapipe/tasks-vision":"^1.4.0","lucide":"^1.91.0","mediabunny":"^1.66.7","onnxruntime-web":"1.31.1"},"devDependencies":{"esbuild":"^0.28.2"}}
