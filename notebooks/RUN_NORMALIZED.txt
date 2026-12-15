@@ -1,101 +1,17 @@
-EYE TRACKING WEB - LOCAL, BINOCULAR BY DEFAULT
+GAZELAB WEB
+See ../src/GAZELAB.md for the web application and setup instructions.
 
-START
-Double-click D:\project\few-shot-gaze-estimator\StartEyeTracking.cmd.
-It starts the Python server and opens http://127.0.0.1:8765 in the browser.
-Keep the server window open while using the site. Ctrl+C or closing it stops
-the server. All user settings and actions are on the web page.
-
-Alternatively, from an environment containing the project's Python dependencies:
-python notebooks/web_app.py
-
-The launcher uses the project .venv, the workstation .conda or python on PATH.
-Runtime: Python, PyTorch/torchvision, NumPy,
-SciPy, OpenCV, MediaPipe and Matplotlib, as used by the original gaze pipeline.
-There are no extra web-framework packages, JS dependencies, package installation
-steps, npm or frontend build step. The frontend is three static files.
-
-WORKFLOW
-1. Select K=0/5/9, the calibration method and noise filter. Every option has a
-   description. The default model is the local checkpoints/binocular/p06/best.pth.
-   Expand the paths section to change checkpoint, assets or output folder.
-2. Continue to the ready page. Press SPACE or click Start. The browser enters
-   full screen; the local Python process opens the selected camera on this PC.
-3. K=5/9 collects a calibration pool at nine positions: center, then perimeter
-   clockwise. Look at the bright circle; advance is automatic after settling
-   and enough valid frames. K counts individual labelled images actually used
-   in the fit, not the number of screen targets or all frames collected.
-4. A soft gaze overlay appears inside the browser. Use Hiển thị to toggle it
-   and the adjacent selector to switch between Vùng sáng and Bản đồ nhìn
-   trực tiếp. F or the on-screen button starts
-   evaluation at 20 separate targets, clockwise on outer and inner rings.
-5. The report displays pixel error, bias X/Y, jitter, coverage and timings.
-   For calibrated runs, K=0/5/9 and seeds 42..46 are replayed on the same saved
-   evaluation images. The report also replays Screen Ridge, Bias 3D and
-   Residual Ridge with no filter, Kalman and Kalman + EMA on the same frames.
-   Report files can be downloaded from the page.
-6. Return to tracking for another F session, or End Session to release the camera.
-
-In setup, open Hiển thị ánh nhìn and select Thử bằng chuột to preview it.
-The live heatmap shows where valid gaze samples overlapped in the last 500 ms.
-The same section controls color, radius, blur, opacity, display EMA, trail,
-fade time and refresh target. Display EMA is independent of evaluation metrics.
-The overlay is drawn inside the browser page.
-Use the local computer's browser (the server only listens on 127.0.0.1).
-Use one monitor, full screen and unchanged browser zoom during collection.
-Windows display scaling and page zoom may differ: physical pixel coordinates use
-the fullscreen viewport size multiplied by devicePixelRatio, not screen.width.
-The app waits for the fullscreen viewport to settle before starting capture.
-Leaving full screen, resizing or hiding the tab stops the session and saves
-partial data instead of continuing with wrong target labels. A disconnect
-watchdog releases the camera when the browser stops responding for 15 seconds.
-If too few valid eye frames are collected at a point, R retries the same point.
-Esc / Stop ends the session. No training or GPU inference is started by opening
-the page: camera and model work begins only after Start. CPU is the default.
-
-Paths in the setup form refer to files on the machine running this Python server.
-The camera is accessed through OpenCV on that machine, not through a browser
-camera permission. Close Teams/Zoom/other webcam applications if it is busy.
-
-SAVING
-Default: G:/GazeEstimation/checkpoints/PersonalWebcam when that project exists.
-For Google Drive Desktop's mounted layout, the default is the existing folder:
-G:/My Drive/GazeEstimation/checkpoints/PersonalWebcam.
-The exact directory appears in setup and in the final report.
-
-<output>/<participant>/binocular-image-calibration-v1/
-  calibration.json / evaluation.json       latest session pointers
-  sessions/<timestamp>_calibration/
-  sessions/<timestamp>_evaluation/
-    config.json              settings, browser size/DPI, geometry, hashes, trials
-    samples.npz              labelled eye images and per-frame geometry
-    predictions.csv          raw/calibrated/smoothed predictions and failures
-    point_metrics.csv        per-target statistics
-    summary.json             report and five-seed comparison
-    figures/                 screen error and gaze plots
-    replays/<timestamp>/     K=0/5/9 results, summary, selected indices and plots
-      calibration_comparison.csv   compare calibration without smoothing
-      filter_comparison.csv        compare all method, K and filter combinations
-      comparison_by_seed.csv       per-seed metrics and failure reasons
-      comparison_by_point.csv      per-target metrics for each combination
-
-Checkpoint, dataset and existing LOPO result files are read-only. Existing
-personal sessions are retained and can be replayed with personal_eval.py.
-gaze_runtime.py is the UI-independent shared inference/session module.
-
+OFFLINE RESEARCH NOTES
 METRICS AND CALIBRATION
 Screen Ridge uses an affine mapping for both K=5 and K=9 and reports pixel errors.
-Bias 3D applies mean(target - prediction), then normalizes the corrected vector.
-Feature Residual Ridge fits a correction on the frozen model features.
 
-3D methods require a geometry JSON file. Use actual camera/display measurements.
+Advanced Calibration accepts an optional geometry JSON from camera/display measurements.
 screen_geometry.estimated.example.json contains example assumptions only.
 The original MPIIGaze normalization M=S@R is preserved for checkpoint compatibility.
 Estimated geometry produces estimated angular labels; do not present them as
 measured ground truth. Camera and normalized angular errors are separate columns.
 
 All target/screen metrics are in physical pixels: CSS pixels * devicePixelRatio.
-The browser acknowledges a painted target before the server captures its frames.
 Off-screen predictions are not clipped before scoring or filtering; only the
 display marker is clipped. Invalid predictions are counted in coverage. Missing
 screen-ridge 3D metrics are null/empty, not fabricated. The five selected images
@@ -108,5 +24,3 @@ evaluation for reporting accuracy.
 CHECKS
 python -m unittest discover -s notebooks -p "test_*.py"
 These use CPU fixtures/mocks, never the real webcam or research dataset.
-Browser verification: tests/web_ui_check.py (requires Playwright for development
-tests only; the application itself does not depend on Playwright).
