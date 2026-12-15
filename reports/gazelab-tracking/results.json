@@ -1,0 +1,353 @@
+{
+  "model_sha256": "1658bfd7e46d546c85b7ccd7fbb9d5be3f8529f6bc51a3cd5faf0fbc2172992e",
+  "data_sha256": "9cb1c01c729366750b1a50b37fd3125e80e280dff084a6df9b905c50b633f32e",
+  "cpu": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+  "ort": "1.32.0",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "calibration_loo": 0.24663206263847556,
+  "chromium": "160.0.8195.19",
+  "triplets": [
+    {
+      "mode": "before",
+      "samples": 150,
+      "hits": 0,
+      "targets": 50,
+      "jitter_groups": 50,
+      "jitter_rms_px": 40.59494235567616,
+      "mean_error_px": 167.48645940167873,
+      "settled_error_px": 167.48645940167873
+    },
+    {
+      "mode": "after",
+      "samples": 150,
+      "hits": 0,
+      "targets": 50,
+      "jitter_groups": 50,
+      "jitter_rms_px": 33.471695085856545,
+      "mean_error_px": 165.90856890181658,
+      "settled_error_px": 165.90856890181658
+    }
+  ],
+  "steps": {
+    "before": [
+      {
+        "hz": 12,
+        "shift": 0.05,
+        "msFromFirstNewSample": 250
+      },
+      {
+        "hz": 12,
+        "shift": 0.1,
+        "msFromFirstNewSample": 250
+      },
+      {
+        "hz": 12,
+        "shift": 0.2,
+        "msFromFirstNewSample": 250
+      },
+      {
+        "hz": 12,
+        "shift": 0.35,
+        "msFromFirstNewSample": 250
+      },
+      {
+        "hz": 20,
+        "shift": 0.05,
+        "msFromFirstNewSample": 150
+      },
+      {
+        "hz": 20,
+        "shift": 0.1,
+        "msFromFirstNewSample": 150
+      },
+      {
+        "hz": 20,
+        "shift": 0.2,
+        "msFromFirstNewSample": 150
+      },
+      {
+        "hz": 20,
+        "shift": 0.35,
+        "msFromFirstNewSample": 150
+      },
+      {
+        "hz": 30,
+        "shift": 0.05,
+        "msFromFirstNewSample": 100
+      },
+      {
+        "hz": 30,
+        "shift": 0.1,
+        "msFromFirstNewSample": 100
+      },
+      {
+        "hz": 30,
+        "shift": 0.2,
+        "msFromFirstNewSample": 100
+      },
+      {
+        "hz": 30,
+        "shift": 0.35,
+        "msFromFirstNewSample": 100
+      }
+    ],
+    "after": [
+      {
+        "hz": 12,
+        "shift": 0.05,
+        "msFromFirstNewSample": 333.3333333333333
+      },
+      {
+        "hz": 12,
+        "shift": 0.1,
+        "msFromFirstNewSample": 166.66666666666666
+      },
+      {
+        "hz": 12,
+        "shift": 0.2,
+        "msFromFirstNewSample": 166.66666666666666
+      },
+      {
+        "hz": 12,
+        "shift": 0.35,
+        "msFromFirstNewSample": 0
+      },
+      {
+        "hz": 20,
+        "shift": 0.05,
+        "msFromFirstNewSample": 100
+      },
+      {
+        "hz": 20,
+        "shift": 0.1,
+        "msFromFirstNewSample": 100
+      },
+      {
+        "hz": 20,
+        "shift": 0.2,
+        "msFromFirstNewSample": 100
+      },
+      {
+        "hz": 20,
+        "shift": 0.35,
+        "msFromFirstNewSample": 0
+      },
+      {
+        "hz": 30,
+        "shift": 0.05,
+        "msFromFirstNewSample": 66.66666666666667
+      },
+      {
+        "hz": 30,
+        "shift": 0.1,
+        "msFromFirstNewSample": 66.66666666666667
+      },
+      {
+        "hz": 30,
+        "shift": 0.2,
+        "msFromFirstNewSample": 66.66666666666667
+      },
+      {
+        "hz": 30,
+        "shift": 0.35,
+        "msFromFirstNewSample": 0
+      }
+    ]
+  },
+  "paired": [
+    {
+      "mode": "before",
+      "samples": 1500,
+      "hits": 1,
+      "targets": 50,
+      "jitter_groups": 50,
+      "jitter_rms_px": 38.03491566997687,
+      "mean_error_px": 175.5628019747645,
+      "settled_error_px": 170.31623992692943
+    },
+    {
+      "mode": "after",
+      "samples": 1500,
+      "hits": 3,
+      "targets": 50,
+      "jitter_groups": 50,
+      "jitter_rms_px": 33.256015844010854,
+      "mean_error_px": 173.66189174808065,
+      "settled_error_px": 169.16015722486523
+    }
+  ],
+  "camera_fps": 30,
+  "browser": [
+    {
+      "mode": "before",
+      "samples": 600,
+      "hits": 4,
+      "targets": 50,
+      "jitter_groups": 50,
+      "jitter_rms_px": 29.441940151922037,
+      "mean_error_px": 181.37875830726637,
+      "settled_error_px": 168.1674193664337,
+      "fps": 12.0,
+      "skipped_busy": 0,
+      "first_paint_after_change_ms": {
+        "n": 49,
+        "p50": 60.40000003576279,
+        "p95": 80.32000001668914
+      },
+      "outputMs": {
+        "n": 600,
+        "p50": 32.349999994039536,
+        "p95": 60.56500000059599
+      },
+      "paintMs": {
+        "n": 599,
+        "p50": 50.39999997615814,
+        "p95": 83.81000000834466
+      },
+      "requestMs": {
+        "n": 600,
+        "p50": 32.30000001192093,
+        "p95": 60.47000003457063
+      },
+      "inferenceMs": {
+        "n": 600,
+        "p50": 30.323500000000003,
+        "p95": 53.513849999999955
+      },
+      "overheadMs": {
+        "n": 600,
+        "p50": 1.9784999999999986,
+        "p95": 3.5455000345706935
+      }
+    },
+    {
+      "mode": "after",
+      "samples": 1143,
+      "hits": 4,
+      "targets": 50,
+      "jitter_groups": 50,
+      "jitter_rms_px": 31.31727394312435,
+      "mean_error_px": 174.03846277265387,
+      "settled_error_px": 169.84230662272063,
+      "fps": 22.86,
+      "skipped_busy": 346,
+      "first_paint_after_change_ms": {
+        "n": 49,
+        "p50": 80.30000001192093,
+        "p95": 113.35999999046325
+      },
+      "outputMs": {
+        "n": 1143,
+        "p50": 41.19999998807907,
+        "p95": 58.589999967813476
+      },
+      "paintMs": {
+        "n": 1142,
+        "p50": 59.599999994039536,
+        "p95": 79.99000000059605
+      },
+      "requestMs": {
+        "n": 1143,
+        "p50": 41.10000002384186,
+        "p95": 58.5
+      },
+      "inferenceMs": {
+        "n": 1143,
+        "p50": 39.115,
+        "p95": 55.865799999999986
+      },
+      "overheadMs": {
+        "n": 1143,
+        "p50": 2.0600000000000023,
+        "p95": 2.9528999797344184
+      }
+    },
+    {
+      "mode": "after",
+      "samples": 749,
+      "hits": 3,
+      "targets": 50,
+      "jitter_groups": 50,
+      "jitter_rms_px": 30.486829980924178,
+      "mean_error_px": 173.3546567278479,
+      "settled_error_px": 168.81026883801908,
+      "fps": 14.98,
+      "skipped_busy": 742,
+      "first_paint_after_change_ms": {
+        "n": 49,
+        "p50": 106.39999997615814,
+        "p95": 205.45999999046325
+      },
+      "outputMs": {
+        "n": 749,
+        "p50": 64.80000001192093,
+        "p95": 107.42000000476838
+      },
+      "paintMs": {
+        "n": 748,
+        "p50": 81.69999998807907,
+        "p95": 127.53000000715255
+      },
+      "requestMs": {
+        "n": 749,
+        "p50": 64.69999998807907,
+        "p95": 107.42000000476838
+      },
+      "inferenceMs": {
+        "n": 749,
+        "p50": 62.149,
+        "p95": 103.852
+      },
+      "overheadMs": {
+        "n": 749,
+        "p50": 2.4350000238418588,
+        "p95": 4.068399980926512
+      }
+    },
+    {
+      "mode": "before",
+      "samples": 562,
+      "hits": 5,
+      "targets": 50,
+      "jitter_groups": 49,
+      "jitter_rms_px": 30.554192746178895,
+      "mean_error_px": 179.5577613779751,
+      "settled_error_px": 165.7117109250365,
+      "fps": 11.24,
+      "skipped_busy": 0,
+      "first_paint_after_change_ms": {
+        "n": 49,
+        "p50": 250.0999999642372,
+        "p95": 415.52000000476835
+      },
+      "outputMs": {
+        "n": 562,
+        "p50": 190.4500000178814,
+        "p95": 324.7099999547003
+      },
+      "paintMs": {
+        "n": 559,
+        "p50": 201.0,
+        "p95": 343.30000001192093
+      },
+      "requestMs": {
+        "n": 562,
+        "p50": 190.4500000178814,
+        "p95": 324.614999988675
+      },
+      "inferenceMs": {
+        "n": 562,
+        "p50": 82.0555,
+        "p95": 114.12309999999995
+      },
+      "overheadMs": {
+        "n": 562,
+        "p50": 109.07400000596047,
+        "p95": 218.22094995648857
+      }
+    }
+  ]
+}
