@@ -75,7 +75,9 @@ code,#progress{font:500 12px 'IBM Plex Mono',monospace}
 #diagram i{position:absolute;width:9px;height:9px;border-radius:50%;border:2px solid var(--mint);transform:translate(-50%,-50%)}
 .setup label[for=duration]{border-top:1px solid var(--line);padding:12px 0 9px;font-weight:500;font-size:14px}
 #duration{width:100%;min-width:0;height:100%;border:0;background:transparent;color:inherit;font:inherit;outline:none}
-.durationField span{color:var(--gray)}
+.durationField{position:relative}
+#durationUnit{color:var(--gray);white-space:nowrap;pointer-events:none}
+#durationUnit.unlimited{position:absolute;left:calc(14px + 1ch + 4px)}
 #durationHint{margin-top:5px}
 .durationField:has([aria-invalid=true]){border-color:#ff9285}
 .durationField:has([aria-invalid=true]) + p{color:#ff9285}

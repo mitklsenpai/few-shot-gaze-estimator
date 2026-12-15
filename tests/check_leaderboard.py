@@ -73,6 +73,17 @@ with TemporaryDirectory() as temp,static_server(0) as server,sync_playwright() a
             page.fill('#nickname',name)
             page.click('#savePlayer')
         page.goto(base,wait_until='networkidle')
+        assert not page.is_visible('#engineHint')
+        assert page.input_value('#duration')=='0' and page.inner_text('#durationUnit')=='= Vô hạn'
+        assert not page.is_visible('#durationHint')
+        page.click('#duration')
+        page.keyboard.type('2,5')
+        assert page.input_value('#duration')=='2,5' and page.inner_text('#durationUnit')=='giây'
+        page.fill('#duration','-1')
+        assert page.is_visible('#durationHint')
+        page.fill('#duration','')
+        page.press('#duration','Tab')
+        assert page.input_value('#duration')=='0' and not page.is_visible('#durationHint')
         assert not page.inner_text('#help') and page.get_attribute('#help','aria-label')=='Hướng dẫn'
         page.click('#help')
         page.wait_for_selector('#info[open]')
@@ -111,6 +122,7 @@ with TemporaryDirectory() as temp,static_server(0) as server,sync_playwright() a
         assert nickname(page)==alias
         page.click('#ranks')
         page.wait_for_selector('.place')
+        assert page.locator('.eloGuide p').count()==0 and page.locator('#tiers .tier').count()==5
         assert len(sockets)==1 and sockets[0].url==live_url
         other.wait_for_selector('.place',timeout=3000)
         other.wait_for_function("()=>document.querySelector('#myPlace').innerText.includes('#5')",timeout=3000)
@@ -123,9 +135,11 @@ with TemporaryDirectory() as temp,static_server(0) as server,sync_playwright() a
         page.wait_for_selector('#leaderboard',state='hidden')
         assert not page.is_visible('#player')
         assert page.input_value('#duration')=='18' and page.is_disabled('#duration')
+        assert page.inner_text('#durationUnit')=='giây' and not page.is_visible('#durationHint')
         assert page.input_value('#dotSpeed')=='600' and page.is_disabled('#dotSpeed')
         page.click('#practice')
         assert page.input_value('#duration')=='0' and page.is_enabled('#duration')
+        assert page.inner_text('#durationUnit')=='= Vô hạn'
         page.click('#ranked')
         page.click('#pointChoice')
         page.click('#points button[value="5"]')

@@ -35,7 +35,7 @@
 <option value="iris">Mống mắt + p06</option>
 <option value="backend">Máy chủ</option>
 </select></div>
-<p id="engineHint">Ảnh mắt chỉ được xử lý trên thiết bị này.</p>
+<p id="engineHint" hidden>Ảnh hai mắt sẽ được gửi đến máy chủ để dự đoán.</p>
 <div class="row"><b><span id="led"></span>Webcam</b><button id="cancel" hidden>Tắt camera</button></div>
 <div id="ready"><video muted playsinline autoplay></video><button id="start"><i data-lucide="video"></i>Bật webcam</button></div>
 <p id="feedback" role="status">Bật webcam để kiểm tra vị trí khuôn mặt.</p>
@@ -52,8 +52,8 @@
 </div>
 <div class="row"><p id="state">Chưa hiệu chỉnh</p><button id="redo" hidden>Hiệu chỉnh lại</button></div>
 <label for="duration"><i data-lucide="timer"></i>Thời gian quan sát</label>
-<div class="durationField"><input id="duration" type="text" inputmode="decimal" value="0" autocomplete="off" aria-describedby="durationHint"><span>giây</span></div>
-<p id="durationHint" aria-live="polite">0 = Vô hạn</p>
+<div class="durationField"><input id="duration" type="text" inputmode="decimal" value="0" autocomplete="off" aria-describedby="durationUnit durationHint"><span id="durationUnit" class="unlimited">= Vô hạn</span></div>
+<p id="durationHint" aria-live="polite" hidden></p>
 <label><input type="checkbox" checked id="live">Hiện vùng nhìn trực tiếp</label>
 <button class="primary" id="go"><i data-lucide="maximize"></i>Bắt đầu toàn màn hình</button>
 </article></div>
@@ -68,8 +68,7 @@
 <table id="standings" hidden><thead><tr><th>Hạng</th><th>Người chơi</th><th>Elo</th></tr></thead><tbody></tbody></table>
 </article><aside><article class="myRank"><p id="myPlace">Hồ sơ của bạn</p><h2 id="myName"></h2>
 <button id="playRanked" class="primary">Thi xếp hạng</button></article>
-<article class="eloGuide"><h2>Điểm mỗi phiên</h2><p>30 chấm · 0,6 giây/chấm · 18 giây</p><div id="tiers"></div>
-<p>Top 1–5 tính theo độ chính xác của từng phiên. Chỉ lượt thi hoàn thành mới được cộng Elo. Người bằng điểm cùng hạng.</p></article></aside></div>
+<article class="eloGuide"><h2>Điểm mỗi phiên</h2><div id="tiers"></div></article></aside></div>
 </section></main>
 <dialog id="saving" aria-label="Đang lưu Elo">Đang cập nhật Elo…</dialog>
 <dialog id="player" aria-labelledby="playerTitle">

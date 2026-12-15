@@ -78,8 +78,7 @@ let calibration,current,active,timer,measurement,predictEyes,engine
 if(API_URL)$('engineRow').hidden=false
 else $('engine').querySelector('[value="backend"]').remove()
 $('engine').onchange=()=>{
-  $('engineHint').textContent=hybrid()?'Ảnh mắt chỉ được xử lý trên thiết bị này.':
-    'Ảnh hai mắt sẽ được gửi đến máy chủ để dự đoán.'
+  $('engineHint').hidden=hybrid()
   status()
 }
 const grids={
@@ -148,13 +147,22 @@ function readDuration(){
   const raw=input.value.trim().replace(',','.')
   const value=Number(raw)
   const valid=/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(raw)&&Number.isFinite(value*1000)
-  input.setAttribute('aria-invalid',String(!valid))
-  $('durationHint').textContent=ranked?'Thi xếp hạng · Hoàn thành 30 chấm để nhận Elo':valid?'0 = Vô hạn':'Nhập số giây lớn hơn hoặc bằng 0.'
+  const invalid=raw!==''&&!valid
+  input.setAttribute('aria-invalid',String(invalid))
+  const unlimited=input.value==='0'
+  $('durationUnit').classList.toggle('unlimited',unlimited)
+  $('durationUnit').textContent=unlimited?'= Vô hạn':valid?'giây':''
+  $('durationHint').hidden=!invalid
+  $('durationHint').textContent=invalid?'Nhập số giây lớn hơn hoặc bằng 0.':''
   return valid?value:null
 }
 $('duration').oninput=readDuration
+$('duration').onfocus=$('duration').onclick=event=>{
+  if(event.target.value==='0')event.target.select()
+}
 $('duration').onblur=()=>{
-  if(!$('duration').value.trim())$('duration').value='0'
+  const raw=$('duration').value.trim().replace(',','.')
+  if(!raw||/^(?:0+(?:\.0*)?|\.0+)$/.test(raw))$('duration').value='0'
   readDuration()
 }
 const fullscreen=()=>document.fullscreenElement===document.documentElement

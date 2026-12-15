@@ -25,8 +25,8 @@
 .boardGrid article p{font-size:13px}
 .myRank h2{margin:8px 0 16px;overflow-wrap:anywhere}
 .myRank button{width:100%}
-.eloGuide h2{margin-bottom:6px}
-#tiers{margin:14px 0;border-block:1px solid var(--line)}
+#tiers{margin-top:14px;border-top:1px solid var(--line)}
+.tier:last-child{padding-bottom:0}
 .tier{gap:12px;padding:11px 0;font-size:13px}
 .tier b{color:var(--level);gap:7px}
 .tier b:before{content:'';width:8px;height:8px;background:var(--level);border-radius:50%}
