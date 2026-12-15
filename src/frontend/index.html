@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GazeLab · Phòng thử nghiệm</title>
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/app.js"></script>
+<header><div class="wrap bar">
+<div class="brand"><svg width="39" height="36" viewBox="0 0 40 36" fill="none"><path d="M2 18Q20 -10 38 18Q20 46 2 18Z" stroke="#43efda" stroke-width="3.6"/><circle cx="20" cy="18" r="8" fill="#43efda"/><circle cx="23" cy="15" r="3" fill="white"/></svg>Gaze<span>Lab</span></div>
+<nav><button id="studio" class="active"><i data-lucide="panels-top-left"></i>Thử nghiệm</button><button id="history"><i data-lucide="history"></i>Phiên đã lưu <small id="count">0</small></button><button id="metrics"><i data-lucide="chart-no-axes-combined"></i>Chỉ số của tôi</button><button id="ranks"><i data-lucide="trophy"></i>Xếp hạng</button></nav>
+<div class="account"><button id="help" aria-label="Hướng dẫn" title="Hướng dẫn" aria-haspopup="dialog"><i data-lucide="circle-help" aria-hidden="true"></i></button>
+<button id="avatar" aria-label="Hồ sơ người chơi" aria-haspopup="dialog"><i data-lucide="user-round"></i></button></div>
+</div></header>
+<main class="wrap"><section id="home"><div class="grid">
+<article class="preview">
+<div class="row"><h2 id="modeName" aria-live="polite">Ảnh thử nghiệm</h2><button id="change"><i data-lucide="image-plus"></i>Đổi ảnh</button>
+<div id="speedControl" hidden>
+<label for="dotSpeed">Tốc độ</label>
+<input id="dotSpeed" type="range" min="200" max="2000" step="100" value="1000" aria-label="Thời gian hiển thị mỗi chấm" aria-valuetext="1 giây mỗi chấm">
+<output for="dotSpeed" id="speedValue">1 giây/chấm</output>
+</div></div>
+<input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+<div class="frame">
+<img id="image" src="/fuji.png" alt="Ảnh thử nghiệm"><span id="previewDot" class="redDot" hidden></span>
+<button id="prevMode" aria-label="Kiểu thử nghiệm trước"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5 8 12l7 7"/></svg></button>
+<button id="nextMode" aria-label="Kiểu thử nghiệm tiếp theo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+</div>
+<div class="row meta" id="imageMeta"><span id="filename">Hoàng hôn bên hồ</span><code id="size"></code></div>
+<div class="row meta" id="dotMeta" hidden><div class="playChoice">
+<button id="practice" aria-pressed="true">Luyện tập</button><button id="ranked" aria-pressed="false"><i data-lucide="trophy"></i>Thi xếp hạng</button>
+</div><span id="playHint">Nhìn theo chấm đỏ</span></div>
+</article>
+<article class="setup">
+<h2><i data-lucide="sliders-horizontal"></i>Thiết lập phiên</h2>
+<div class="row" id="engineRow" hidden><label for="engine">Xử lý</label><select id="engine" aria-describedby="engineHint">
+<option value="iris">Mống mắt + p06</option>
+<option value="backend">Máy chủ</option>
+</select></div>
+<p id="engineHint">Ảnh mắt chỉ được xử lý trên thiết bị này.</p>
+<div class="row"><b><span id="led"></span>Webcam</b><button id="cancel" hidden>Tắt camera</button></div>
+<div id="ready"><video muted playsinline autoplay></video><button id="start"><i data-lucide="video"></i>Bật webcam</button></div>
+<p id="feedback" role="status">Bật webcam để kiểm tra vị trí khuôn mặt.</p>
+<div class="row"><b><i data-lucide="focus"></i>Hiệu chỉnh</b><button id="manage" aria-label="Quản lý hiệu chỉnh" title="Quản lý hiệu chỉnh"><i data-lucide="settings-2"></i></button></div>
+<div id="picker">
+<button id="pointChoice" aria-haspopup="listbox" aria-expanded="false" aria-controls="points"><span id="pointLabel">9 điểm</span><svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="m5 8 5 5 5-5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+<div id="pointMenu" hidden>
+<div id="points" role="listbox" aria-label="Số điểm hiệu chỉnh">
+<button role="option" value="5" aria-selected="false">5 điểm</button>
+<button role="option" value="9" aria-selected="true">9 điểm</button>
+</div>
+<div id="diagram" role="img" aria-label="Sơ đồ hiệu chỉnh"></div>
+</div>
+</div>
+<div class="row"><p id="state">Chưa hiệu chỉnh</p><button id="redo" hidden>Hiệu chỉnh lại</button></div>
+<label for="duration"><i data-lucide="timer"></i>Thời gian quan sát</label>
+<div class="durationField"><input id="duration" type="text" inputmode="decimal" value="0" autocomplete="off" aria-describedby="durationHint"><span>giây</span></div>
+<p id="durationHint" aria-live="polite">0 = Vô hạn</p>
+<label><input type="checkbox" checked id="live">Hiện vùng nhìn trực tiếp</label>
+<button class="primary" id="go"><i data-lucide="maximize"></i>Bắt đầu toàn màn hình</button>
+</article></div>
+</section><section id="library" hidden><div class="heading"><div><h1>Phiên đã lưu</h1><p>Dữ liệu chỉ có trong trình duyệt này. Tải xuống trước khi xóa dữ liệu trang.</p></div><button class="primary" id="new">Tạo phiên</button></div><div id="list"></div></section>
+<section id="dashboard" hidden aria-label="Chỉ số của tôi"></section>
+<section id="leaderboard" hidden>
+<div class="heading"><div><h1>Bảng xếp hạng</h1><p>100 người chơi có tổng Elo cao nhất</p></div>
+<button id="refreshBoard"><i data-lucide="refresh-cw"></i>Làm mới</button></div>
+<div class="boardGrid"><article class="boardStandings">
+<p id="boardStatus" role="status"></p>
+<div id="podium"></div>
+<table id="standings" hidden><thead><tr><th>Hạng</th><th>Người chơi</th><th>Elo</th></tr></thead><tbody></tbody></table>
+</article><aside><article class="myRank"><p id="myPlace">Hồ sơ của bạn</p><h2 id="myName"></h2>
+<button id="playRanked" class="primary">Thi xếp hạng</button></article>
+<article class="eloGuide"><h2>Điểm mỗi phiên</h2><p>30 chấm · 0,6 giây/chấm · 18 giây</p><div id="tiers"></div>
+<p>Top 1–5 tính theo độ chính xác của từng phiên. Chỉ lượt thi hoàn thành mới được cộng Elo. Người bằng điểm cùng hạng.</p></article></aside></div>
+</section></main>
+<dialog id="saving" aria-label="Đang lưu Elo">Đang cập nhật Elo…</dialog>
+<dialog id="player" aria-labelledby="playerTitle">
+<div class="row"><h2 id="playerTitle">Hồ sơ người chơi</h2><button id="closePlayer" aria-label="Đóng hồ sơ"><i data-lucide="x"></i></button></div>
+<p id="playerSummary"></p>
+<form id="profileForm"><label for="nickname">Tên hiển thị công khai</label>
+<input id="nickname" required autocomplete="nickname" minlength="2" maxlength="24" placeholder="Nhập biệt danh" aria-describedby="nameHint">
+<p id="nameHint">Dùng 2–24 ký tự. Đổi tên vẫn giữ nguyên Elo. Quyền đổi tên gắn với trình duyệt này, hãy giữ dữ liệu trang.</p>
+<p id="profileError" role="alert" hidden></p>
+<button class="primary" id="savePlayer">Lưu tên</button></form></dialog>
+<dialog id="info"><h2>Hướng dẫn thử nghiệm</h2><p>Dùng máy tính có webcam, ngồi cách màn hình khoảng một cánh tay. Dùng ‹ hoặc › để chọn ảnh tĩnh hay ảnh động, rồi chọn hiệu chỉnh 5 hoặc 9 điểm. Nhập số giây quan sát hoặc 0 để xem vô hạn.</p><p>Nhìn vào từng chấm cho đến khi chấm chuyển vị trí. Sau đó quan sát ảnh tự nhiên hoặc nhìn theo chấm đỏ. Kéo thanh Tốc độ để chọn thời gian mỗi chấm trước khi bắt đầu. Mỗi chấm chỉ tính trúng một lần khi ánh nhìn ở trong bán kính 5% đường chéo màn hình ít nhất 150 ms liên tục. Video phát lại được dựng trên thiết bị từ dữ liệu ánh nhìn, không quay khuôn mặt. Ở chế độ Vô hạn, chọn “Kết thúc và lưu” để xem kết quả. Khi đang quan sát, nhấn Esc để tạm dừng rồi chọn “Tiếp tục” hoặc “Kết thúc và lưu”. Thời gian tạm dừng không tính vào phiên.</p><p>Hiệu chỉnh lại khi đổi tư thế, camera hoặc kích thước cửa sổ. Phép đo dùng toàn màn hình. Tắt vùng nhìn trực tiếp nếu bạn muốn quan sát tự nhiên.</p><form method="dialog"><button class="primary">Đã hiểu</button></form></dialog>
+<dialog id="settings"><h2>Hiệu chỉnh</h2><p id="details"></p><button id="exportCal">Tải file hiệu chỉnh</button><button id="forget">Xóa hiệu chỉnh</button><button id="importCal">Nhập file JSON</button><input id="calfile" type="file" accept=".json" hidden><form method="dialog"><button class="primary">Đóng</button></form></dialog>
+
+<div id="stage" hidden><div id="target"></div><span id="progress"></span><img id="stimulus" hidden alt="Ảnh quan sát"><canvas id="gaze" aria-hidden="true" hidden></canvas><span id="redTarget" class="redDot" hidden></span><button id="finish" hidden>Kết thúc và lưu</button></div>
+<dialog id="paused" aria-labelledby="pauseTitle">
+  <h2 id="pauseTitle">Phiên đang tạm dừng</h2>
+  <p id="pauseInfo" role="status"></p>
+  <div class="pause-actions"><button id="resume" class="primary" autofocus>Tiếp tục</button><button id="endSession">Kết thúc và lưu</button></div>
+</dialog>
+<dialog id="result"><div class="row"><h2>Kết quả phiên</h2><button id="expand">Toàn màn hình</button><button id="close" aria-label="Đóng"><i data-lucide="x"></i></button></div>
+<p id="stats"></p>
+<div id="eloResult" hidden><span></span><button class="link" id="viewBoard">Xem bảng xếp hạng</button></div>
+<div id="score" hidden>
+<div><strong id="rate"></strong><span>Độ chính xác</span></div>
+<div><strong id="hits"></strong><span>Chấm đã nhìn</span></div>
+<div><strong id="misses"></strong><span>Chấm bỏ lỡ</span></div>
+</div>
+<p id="criteria" hidden></p>
+<div class="multi"><button class="chosen" id="heat">Bản đồ nhiệt</button><button id="path">Đường nhìn</button><button id="replay" hidden>Video phát lại</button></div>
+<canvas id="plot"></canvas><video id="movie" controls playsinline hidden></video><p id="legend"></p>
+<div class="actions"><button class="primary" id="save">Tải phiên JSON</button><button id="png">Tải ảnh PNG</button><button id="saveMovie" hidden>Tải video</button><button id="csv">Tải CSV</button><button id="cal">Tải hiệu chỉnh</button><button id="retry" hidden>Thử lại</button><button id="remove">Xóa phiên</button></div></dialog>
+<div id="toast" role="alert" hidden></div>
+</html>

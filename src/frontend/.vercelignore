@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-static
+.env*
+check.py
+board-url.txt
+check_local.py
+test_landmarks.js
+__pycache__
+!p06.onnx
