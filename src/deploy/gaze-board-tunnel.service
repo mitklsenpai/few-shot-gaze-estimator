@@ -1,0 +1,10 @@
+[Unit]
+Description=GazeLab HTTPS leaderboard tunnel
+After=network-online.target gaze-board.service
+[Service]
+ExecStart=/usr/local/bin/cloudflared tunnel --no-autoupdate --url http://127.0.0.1:8792
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+[Install]
+WantedBy=default.target

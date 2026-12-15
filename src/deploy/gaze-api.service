@@ -1,0 +1,13 @@
+[Unit]
+Description=Gaze Lab stateless FastAPI
+[Service]
+WorkingDirectory=%h/gaze-mvp
+EnvironmentFile=%h/gaze-mvp/origins.env
+Environment=OPENBLAS_NUM_THREADS=1
+ExecStart=%h/gaze-mvp/.venv/bin/uvicorn main:app --host 127.0.0.1 --port 8791 --no-access-log --limit-concurrency 24 --ws-max-size 4320 --ws-max-queue 3 --ws-per-message-deflate false --log-level warning
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+LimitCORE=0
+[Install]
+WantedBy=default.target

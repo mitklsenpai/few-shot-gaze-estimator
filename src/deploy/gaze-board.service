@@ -1,0 +1,13 @@
+[Unit]
+Description=GazeLab SQLite leaderboard
+[Service]
+WorkingDirectory=%h/gaze-mvp/leaderboard
+EnvironmentFile=%h/gaze-mvp/origins.env
+ExecStart=%h/gaze-mvp/.venv/bin/uvicorn board:create_app --factory --host 127.0.0.1 --port 8792 --no-access-log --log-level warning --limit-concurrency 256 --ws-max-size 1024 --ws-max-queue 4
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+UMask=0077
+LimitCORE=0
+[Install]
+WantedBy=default.target
