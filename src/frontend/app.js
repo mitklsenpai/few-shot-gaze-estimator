@@ -839,6 +839,7 @@ function clearReplay(){
 function show(session){
   clearReplay()
   showAward(session)
+  $('remove').hidden=!!session.ranked
   $('cal').hidden=!!session.synthetic
   current=session
   const score=session.score
@@ -930,6 +931,7 @@ $('csv').onclick=()=>{
   download('gaze.csv',[header+',raw_x,raw_y,'+columns.join(','),...rows].join('\n'),'text/csv')
 }
 $('remove').onclick=async()=>{
+  if(!current||current.ranked)return
   if(!confirm('Xóa phiên này khỏi thiết bị?'))return
   await storage('delete',current.id)
   $('result').close()

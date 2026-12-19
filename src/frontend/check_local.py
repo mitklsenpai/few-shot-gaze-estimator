@@ -102,6 +102,7 @@ def check(browser, base, expected, count, deny_gpu=False):
         print('Confirmed hot red live fixation')
     page.wait_for_selector('#result[open], #toast:not([hidden])',timeout=100000)
     assert page.is_visible('#result'), page.text_content('#toast')
+    assert page.is_visible('#remove')
     with page.expect_download() as event:
         page.click('#save')
     data=json.loads(event.value.path().read_text(encoding='utf8'))
@@ -147,6 +148,7 @@ def check(browser, base, expected, count, deny_gpu=False):
         assert page.is_visible('#countdown') and page.is_hidden('#gaze')
         page.wait_for_selector('#countdown',state='hidden')
         page.wait_for_selector('#result[open]',timeout=60000)
+        assert page.is_visible('#remove')
         with page.expect_download() as export:
             page.click('#save')
         session=json.loads(export.value.path().read_text(encoding='utf8'))

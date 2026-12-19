@@ -162,6 +162,16 @@ with TemporaryDirectory() as temp,static_server(0) as server,sync_playwright() a
         page.wait_for_selector('#warmup',state='hidden')
         page.wait_for_selector('#result[open], #toast:not([hidden])',timeout=90000)
         assert page.is_visible('#result'),page.text_content('#toast')
+        assert page.is_hidden('#remove')
+        assert not page.evaluate("""() => {
+            const original = window.confirm
+            let asked = false
+            window.confirm = () => { asked = true; return false }
+            try { document.querySelector('#remove').click() }
+            finally { window.confirm = original }
+            return asked
+        }""")
+        assert page.is_visible('#result')
         text=page.inner_text('#eloResult')
         print(text)
         assert 'Top ' in text
@@ -198,6 +208,7 @@ with TemporaryDirectory() as temp,static_server(0) as server,sync_playwright() a
         page.click('#history')
         page.click('.entry button')
         page.wait_for_selector('#eloResult')
+        assert page.is_hidden('#remove')
         assert len([v for p,v in requests if p=='/finish'])==1
         assert all(set(v)=={'ticket','hits'} for p,v in requests if p=='/finish')
         after=api.get('/leaderboard').json()['players']
