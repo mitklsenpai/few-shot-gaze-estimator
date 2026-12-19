@@ -136,6 +136,15 @@ nav button{font-size:13px}.grid{gap:14px;margin-top:14px}h2{font-size:16px}}
 
 .redDot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:#ff3045;box-shadow:0 0 18px #ff243e99;pointer-events:none}
 #stage.tracking{background:#0a111c}
+#stage:has(#warmup:not([hidden])){background:#0a111c}
+#warmup{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:9vh 12px;text-align:center;color:var(--gray)}
+#warmup strong{color:var(--mint);font-weight:500}
+#warmupHint{justify-content:center;margin:1.5vh 0 1vh;font-size:clamp(20px,3.5vh,30px);color:white}
+.warmupFooter{display:grid;gap:14px;width:min(360px,90vw)}
+#warmupProgress{appearance:none;width:100%;height:5px;border:0;background:var(--line);border-radius:8px;overflow:hidden}
+#warmupProgress::-webkit-progress-bar{background:var(--line)}
+#warmupProgress::-webkit-progress-value{background:var(--mint)}
+#warmupProgress::-moz-progress-bar{background:var(--mint)}
 
 dialog.preparation{
   width:100%;height:100dvh;max-width:none;max-height:none;

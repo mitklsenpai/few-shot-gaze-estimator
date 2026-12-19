@@ -13,7 +13,8 @@ const clamp=(x,a,b)=>Math.min(b,Math.max(a,x))
 // Update a bounded, slow offset from a matched pair of observations. Never
 // replace the latest position with a late prediction from an earlier frame.
 export function irisTracker(calibration,predict,diagnostics,signal){
-  const stats=diagnostics.anchors={sent:0,used:0,discarded:0}
+  const resetStats=()=>{diagnostics.anchors={sent:0,used:0,discarded:0}}
+  resetStats()
   let busy=false,submitted=-Infinity,last=-Infinity,epoch,generation=0,offset=[0,0],failure
   function track(eye,t,segment,info){
     signal.throwIfAborted()
@@ -28,6 +29,8 @@ export function irisTracker(calibration,predict,diagnostics,signal){
     last=t
     const pos=project(eye.iris,calibration.iris)
     if(track.needsPixels(t,segment)){
+      // Late predictions belong to the phase that requested them.
+      const stats=diagnostics.anchors
       submitted=t
       stats.sent++
       busy=true
@@ -44,6 +47,7 @@ export function irisTracker(calibration,predict,diagnostics,signal){
     return pos.map((x,i)=>clamp(x+offset[i],0,1))
   }
   track.needsPixels=(t,segment)=>!busy&&(segment!==epoch||t-submitted>=120)
+  track.resetStats=resetStats
   return track
 }
 

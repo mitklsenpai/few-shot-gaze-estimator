@@ -650,6 +650,52 @@ async function fit(signal){
   calibration=profiles[pointCount]
   status()
 }
+async function warmupRanked(signal,measure,prime){
+  const screen=$('warmup'),dot=$('redTarget'),bar=$('warmupProgress')
+  const center={x:.5,y:.5}
+  const steps=[center,{x:.36,y:.45},{x:.5,y:.54},{x:.64,y:.45},center]
+  const origin=performance.now()
+  async function phase(ms,final){
+    const clock=createClock(ms)
+    const offset=performance.now()-origin
+    let step=-1
+    const frames=await collect({video,signal,clock,ms,local:engine.provider!=='backend',
+      sample(info,t){
+        const i=final?0:Math.min(steps.length-1,Math.floor(t/800))
+        if(i!==step){
+          step=i
+          positionDot(dot,steps[i])
+        }
+        bar.value=(final?4:0)+t/1000
+        return measure(info,offset+t,0)
+      }})
+    signal.throwIfAborted()
+    // Use actual camera observations only. The cue never enters the filter.
+    for(const {t,features} of frames)prime(offset+t,features)
+    const recent=frames.filter(frame=>frame.t>=ms-600)
+    if(recent.length<5||ms-recent.at(-1).t>=180)
+      throw Error('Chưa nhận diện mắt ổn định. Hãy nhìn thẳng vào webcam và thử lại.')
+  }
+  $('target').hidden=true
+  $('progress').textContent=''
+  $('warmupHint').textContent='Nhìn theo chấm đỏ'
+  $('warmupStatus').textContent='Giữ đầu ổn định · Esc để thoát'
+  bar.value=0
+  positionDot(dot,center)
+  screen.hidden=dot.hidden=false
+  try{
+    await phase(4000,false)
+    $('warmupHint').textContent='Nhìn vào chấm giữa màn hình'
+    $('warmupStatus').textContent='Đang kết nối lượt thi…'
+    const submit=await startRound(signal)
+    signal.throwIfAborted()
+    $('warmupStatus').textContent='Sắp bắt đầu · 30 chấm trong 18 giây'
+    await phase(1000,true)
+    return {submit,origin}
+  }finally{
+    screen.hidden=dot.hidden=true
+  }
+}
 async function run(redo,duration){
   const {signal}=active
   const selected=slides.current()
@@ -682,34 +728,47 @@ async function run(redo,duration){
     $('target').hidden=false
     if(needsFit)await fit(signal)
     signal.throwIfAborted()
-    if(ranked)$('progress').textContent='Đang bắt đầu lượt thi…'
-    const submit=ranked?await startRound(signal):null
-    signal.throwIfAborted()
     const img=$('stimulus')
     if(!dynamic){
       img.src=selected.src
       await img.decode()
     }
     signal.throwIfAborted()
-    $('target').style.left=$('target').style.top='50%'
-    const instruction=dynamic?'Nhìn theo chấm đỏ':'Quan sát ảnh'
-    $('progress').textContent=instruction+(duration?' trong '+duration+' giây':' · Nhấn “Kết thúc và lưu” khi xong')
-    await pause(1000)
-    signal.throwIfAborted()
-    $('target').hidden=true
-    $('progress').textContent=''
-    img.hidden=dynamic
     const samples=[],rawSamples=[]
     const fast=engine.tracking==='iris'
     const diagnostics={skippedBusy:0,losses:[],timings:[],filter:fast?'steady-v1':'adaptive-v1',engine}
     const makeFilter=fast?steadyFilter:adaptiveFilter
     const locate=features=>fast?features:project(features,calibration)
     const liveFilter=makeFilter(measurement)
+    const filter=makeFilter(measurement)
+    const track=fast?irisTracker(calibration,predictEyes,diagnostics,signal):null
+    const measure=fast?(info,t,epoch)=>track(capture(video,info,track.needsPixels(t,epoch)),t,epoch,info):sample
+    let warmup
+    if(ranked){
+      warmup=await warmupRanked(signal,measure,(t,features)=>{
+        const point=locate(features)
+        liveFilter(t,point)
+        filter(t,point)
+      })
+      track?.resetStats()
+    }else{
+      $('target').style.left=$('target').style.top='50%'
+      const instruction=dynamic?'Nhìn theo chấm đỏ':'Quan sát ảnh'
+      $('progress').textContent=instruction+(duration?' trong '+duration+' giây':' · Nhấn “Kết thúc và lưu” khi xong')
+      await pause(1000)
+    }
+    signal.throwIfAborted()
+    $('target').hidden=true
+    $('progress').textContent=''
+    img.hidden=dynamic
+    // Keep filter time continuous while scoring and exports start at zero.
+    const offset=warmup?performance.now()-warmup.origin:0
+    const submit=warmup?.submit
     let last=-1
     function render({t,features,epoch,info},start){
       if(t<=last||!$('live').checked)return
       last=t
-      const position=liveFilter(t,locate(features),epoch)
+      const position=liveFilter(offset+t,locate(features),epoch)
       heatOverlay.add(position,painted=>{info.paintMs=painted-start},t)
     }
     const targets=[],missing=[]
@@ -722,17 +781,15 @@ async function run(redo,duration){
       $('finish').hidden=false
       $('finish').onclick=finishObservation
     }
-    const track=fast?irisTracker(calibration,predictEyes,diagnostics,signal):null
-    const measure=fast?(info,t)=>track(capture(video,info,track.needsPixels(t,clock.epoch)),t,clock.epoch,info):sample
-    const frames=await collect({video,signal,ms,sample:measure,onFrame:render,clock,diagnostics,local:engine.provider!=='backend'})
+    const frames=await collect({video,signal,ms,sample:(info,t)=>measure(info,offset+t,clock.epoch),
+      onFrame:render,clock,diagnostics,local:engine.provider!=='backend'})
     endDots?.()
     const seconds=clock.elapsed()/1000
     // HTTP fallback can resolve out of order. Replay in capture order for scoring.
-    const filter=makeFilter(measurement)
     for(const {t,features,epoch,info} of frames){
       const raw=locate(features)
       rawSamples.push([t,...raw])
-      samples.push([t,...filter(t,raw,epoch)])
+      samples.push([t,...filter(offset+t,raw,epoch)])
       diagnostics.timings.push(Object.fromEntries(Object.entries(info).map(([key,v])=>[key,Math.round(v*100)/100])))
     }
     diagnostics.losses.sort((a,b)=>a[0]-b[0])

@@ -36,7 +36,25 @@
 <p><a href="https://commons.wikimedia.org/wiki/File:M%C3%A2m_c%C3%BAng_T%E1%BA%BFt_n%C4%83m_2019_%E1%BB%9F_nh%C3%A0_m%C3%ACnh_(9).jpg" target="_blank" rel="noopener">Mâm cúng Tết năm 2019 ở nhà mình (9)</a> · Phương Huy · <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Ảnh được cắt trong khung xem trước theo cùng giấy phép.</p></details><form method="dialog"><button class="primary">Đã hiểu</button></form></dialog>
 <dialog id="settings"><h2>Hiệu chỉnh</h2><p id="details"></p><button id="exportCal">Tải file hiệu chỉnh</button><button id="forget">Xóa hiệu chỉnh</button><button id="importCal">Nhập file JSON</button><input id="calfile" type="file" accept=".json" hidden><form method="dialog"><button class="primary">Đóng</button></form></dialog>
 
-<div id="stage" hidden><div id="target"></div><span id="progress"></span><img id="stimulus" hidden alt="Ảnh quan sát"><canvas id="gaze" aria-hidden="true" hidden></canvas><span id="redTarget" class="redDot" hidden></span><button id="finish" hidden>Kết thúc và lưu</button></div>
+<div id="stage" hidden>
+  <div id="target"></div>
+  <span id="progress"></span>
+  <img id="stimulus" hidden alt="Ảnh quan sát">
+  <canvas id="gaze" aria-hidden="true" hidden></canvas>
+  <span id="redTarget" class="redDot" hidden></span>
+  <div id="warmup" hidden>
+    <div>
+      <strong>Thi xếp hạng · Khởi động</strong>
+      <h2 id="warmupHint">Nhìn theo chấm đỏ</h2>
+      <p>Phần này không tính điểm</p>
+    </div>
+    <div class="warmupFooter">
+      <span id="warmupStatus" role="status"></span>
+      <progress id="warmupProgress" max="5" value="0" aria-label="Tiến độ khởi động"></progress>
+    </div>
+  </div>
+  <button id="finish" hidden>Kết thúc và lưu</button>
+</div>
 <dialog id="calChoice" class="preparation" aria-labelledby="choiceTitle">
   <div class="prepHint"><kbd>Esc</kbd> Thoát</div>
   <div class="prepBody">

@@ -32,6 +32,18 @@ test('a busy p06 worker cannot stall tracking or pull a later gaze back',async()
   assert.throws(()=>track({iris:[.8,.8]},190,0,{}))
 })
 
+test('ranked warmup keeps the tracker offset but isolates pending anchor statistics',async()=>{
+  let finish
+  const diag={},eye={iris:[.25,.5],pixels:[]}
+  const track=irisTracker(calibration,()=>new Promise(r=>{finish=r}),diag,new AbortController().signal)
+  track(eye,950,0,{})
+  track.resetStats()
+  finish({vector:[.29,.5,-1]})
+  await tick()
+  assert.deepEqual(track(eye,1000,0,{}),[.26,.5])
+  assert.deepEqual(diag.anchors,{sent:0,used:0,discarded:0})
+})
+
 test('loss and pause discard delayed corrections',async()=>{
   for(const pause of [true,false]){
     let finish

@@ -8,6 +8,8 @@ Sau khi tạm dừng, chọn **Tiếp tục** để đếm ngược 3 giây. Nh�
 
 ## Xếp hạng online
 
+Sau khi hiệu chỉnh hoặc chọn bản đã lưu, nhìn theo chấm đỏ trong 4 giây để khởi động bộ lọc. Sau khi kết nối lượt thi, nhìn vào giữa màn hình thêm 1 giây. Nhấn Esc khi khởi động để thoát. Chỉ 30 chấm trong 18 giây tiếp theo được tính điểm và lưu vào phiên. Ảnh tĩnh và Luyện tập bỏ qua bước khởi động này.
+
 Mỗi hồ sơ trình duyệt mới tự nhận một biệt danh ngẫu nhiên khi mở trang. Các tab cùng hồ sơ dùng chung tên. Ứng dụng chỉ đăng ký tên với máy chủ khi người chơi lưu tên hoặc bắt đầu thi sau hiệu chỉnh. Nếu tên mặc định đã có người dùng, ứng dụng tự chọn tên khác khi đăng ký lượt thi. Luyện tập không tạo bản ghi trên máy chủ.
 
 Chọn avatar cạnh **Hướng dẫn** để đổi biệt danh công khai. Tên dài 2–24 ký tự, không phân biệt chữ hoa và chữ thường khi kiểm tra trùng. Đổi tên giữ nguyên tổng Elo. Quyền chỉnh sửa và thi gắn với mã riêng trong trình duyệt. Nếu xóa dữ liệu trang hoặc đổi thiết bị, người chơi sẽ có hồ sơ mới. Không có chức năng khôi phục bằng tên.

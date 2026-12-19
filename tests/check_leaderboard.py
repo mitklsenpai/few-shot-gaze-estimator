@@ -145,6 +145,21 @@ with TemporaryDirectory() as temp,static_server(0) as server,sync_playwright() a
         page.click('#start')
         page.wait_for_selector('#led.on',timeout=60000)
         page.click('#go')
+        page.wait_for_selector('#warmup',timeout=90000)
+        assert page.is_visible('#redTarget') and page.is_hidden('#gaze')
+        assert not any(path=='/start' for path,_ in requests)
+        page.wait_for_function("()=>document.querySelector('#warmupProgress').value >= 1")
+        assert page.is_visible('#warmup')
+        snap('warmup')
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#stage',state='hidden')
+        assert not any(path in ('/start','/finish') for path,_ in requests)
+        page.click('#go')
+        page.wait_for_selector('#led.on',timeout=60000)
+        page.click('#go')
+        page.click('#useSaved')
+        page.wait_for_selector('#warmup')
+        page.wait_for_selector('#warmup',state='hidden')
         page.wait_for_selector('#result[open], #toast:not([hidden])',timeout=90000)
         assert page.is_visible('#result'),page.text_content('#toast')
         text=page.inner_text('#eloResult')
@@ -156,6 +171,11 @@ with TemporaryDirectory() as temp,static_server(0) as server,sync_playwright() a
         data=json.loads(ev.value.path().read_text(encoding='utf8'))
         assert not any(x in json.dumps(data) for x in ('ticket','token','Bearer'))
         assert len(data['targets'])==30 and data['ranked'] and data['award']['points']>0
+        assert data['seconds']==18 and data['targets'][0]['startMs']==0
+        assert all(0<=t<18000 for t,x,y in data['samples'])
+        assert len(data['samples'])==len(data['rawSamples'])==len(data['diagnostics']['timings'])
+        # Synthetic eyes jump instantly. The first scored sample still has filter history.
+        assert data['samples'][0][1:]!=data['rawSamples'][0][1:]
         before=api.get('/leaderboard').json()['players']
         assert any(p['name']==alias and p['elo']==data['award']['points'] for p in before)
         assert not sockets
