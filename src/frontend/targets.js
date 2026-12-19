@@ -1,3 +1,4 @@
+export const rankedIntervalMs=600
 export const background='#0a111c'
 // Distances are fractions of the physical viewport diagonal, not separate
 // percentages of each axis. The first move starts at the fixation cue.

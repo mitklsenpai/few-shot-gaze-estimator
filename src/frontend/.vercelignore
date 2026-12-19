@@ -8,3 +8,5 @@ check_local.py
 test_landmarks.js
 __pycache__
 !p06.onnx
+debug.log
+crest.png

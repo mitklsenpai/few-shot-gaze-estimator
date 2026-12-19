@@ -1,0 +1,7 @@
+CREATE TABLE players (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  name_key TEXT NOT NULL UNIQUE,
+  elo INTEGER NOT NULL DEFAULT 0 CHECK (elo >= 0)
+);
+CREATE INDEX by_score ON players(elo DESC, name);

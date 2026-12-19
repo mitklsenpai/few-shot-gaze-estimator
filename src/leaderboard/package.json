@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "scripts": {"test": "node --test worker.test.mjs", "dev": "wrangler dev --local"},
+  "devDependencies": {
+    "wrangler": "4.176.0"
+  }
+}

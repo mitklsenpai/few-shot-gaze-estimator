@@ -1,0 +1,24 @@
+name = "gazelab-ranking"
+account_id = "e128085b7ac531499529a468dd8de2c3"
+main = "worker.mjs"
+compatibility_date = "2026-06-01"
+workers_dev = true
+preview_urls = false
+
+[vars]
+ORIGINS = "https://gaze-lab-mvp.vercel.app,http://127.0.0.1:5173,http://localhost:5173"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gazelab-ranking"
+database_id = "4ffa19ab-bbf4-4205-a619-d900c8e768fa"
+
+[[ratelimits]]
+name = "SIGNUPS"
+namespace_id = "8401"
+simple = { limit = 8, period = 60 }
+
+[[ratelimits]]
+name = "POSTS"
+namespace_id = "8402"
+simple = { limit = 60, period = 60 }

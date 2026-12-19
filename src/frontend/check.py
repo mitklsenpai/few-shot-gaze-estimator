@@ -95,16 +95,16 @@ with sync_playwright() as p:
     page.fill('#duration','10')
     if dynamic:
         assert page.is_hidden('#speedControl')
-        page.click('#nextMode')
+        page.click('#dotMode')
         assert page.is_visible('#previewDot') and not page.is_checked('#live')
         assert page.input_value('#dotSpeed')=='1000'
         page.press('#dotSpeed','Home')
         assert page.inner_text('#speedValue')=='0,2 giây/chấm'
         page.press('#dotSpeed','End')
         assert page.input_value('#dotSpeed')=='2000'
-        page.click('#prevMode')
+        page.click('#stillMode')
         assert page.is_visible('#image') and page.is_checked('#live') and page.is_hidden('#speedControl')
-        page.click('#nextMode')
+        page.click('#dotMode')
         assert page.inner_text('#speedValue')=='2 giây/chấm'
         page.screenshot(path=str(Path(tempfile.gettempdir())/'dots-setup.png'))
         page.click('#start')

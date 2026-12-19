@@ -27,16 +27,15 @@ with TemporaryDirectory() as temp,static_server(0) as server,sync_playwright() a
     sock=socket.socket()
     sock.bind(('127.0.0.1',0))
     board_url=f'http://127.0.0.1:{sock.getsockname()[1]}'
-    live_url=board_url.replace('http:', 'ws:')+'/leaderboard/live'
     backend=uvicorn.Server(uvicorn.Config(create_app(temp),log_level='error'))
     worker=Thread(target=backend.run,kwargs={'sockets':[sock]},daemon=True)
     worker.start()
     api=httpx.Client(base_url=board_url)
     for h in HEADERS:
         if h['key']=='Content-Security-Policy':
-            h['value']=h['value'].replace('connect-src',f'connect-src {board_url} {live_url}')
+            h['value']=h['value'].replace('connect-src',f'connect-src {board_url}')
     bundle=(ROOT/'src/frontend/dist-static/app.js').read_text(encoding='utf8')
-    bundle,count=re.subn(r'https://[a-z0-9-]+\.trycloudflare\.com',board_url,bundle)
+    bundle,count=re.subn(r'https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev|http://127\.0\.0\.1:8787',board_url,bundle)
     assert count, 'Build with GAZE_BOARD configured before testing'
     Thread(target=server.serve_forever,daemon=True).start()
     video=Path(temp)/'face.y4m'
@@ -123,9 +122,9 @@ with TemporaryDirectory() as temp,static_server(0) as server,sync_playwright() a
         page.click('#ranks')
         page.wait_for_selector('.place')
         assert page.locator('.eloGuide p').count()==0 and page.locator('#tiers .tier').count()==5
-        assert len(sockets)==1 and sockets[0].url==live_url
-        other.wait_for_selector('.place',timeout=3000)
-        other.wait_for_function("()=>document.querySelector('#myPlace').innerText.includes('#5')",timeout=3000)
+        assert not sockets
+        other.wait_for_selector('.place',timeout=20000)
+        other.wait_for_function("()=>document.querySelector('#myPlace').innerText.includes('#5')",timeout=20000)
         snap('wide')
         page.set_viewport_size({'width':390,'height':844})
         assert page.evaluate('document.body.scrollWidth<=innerWidth')
@@ -137,10 +136,10 @@ with TemporaryDirectory() as temp,static_server(0) as server,sync_playwright() a
         assert page.input_value('#duration')=='18' and page.is_disabled('#duration')
         assert page.inner_text('#durationUnit')=='giây' and not page.is_visible('#durationHint')
         assert page.input_value('#dotSpeed')=='600' and page.is_disabled('#dotSpeed')
-        page.click('#practice')
+        page.click('#prevMode')
         assert page.input_value('#duration')=='0' and page.is_enabled('#duration')
         assert page.inner_text('#durationUnit')=='= Vô hạn'
-        page.click('#ranked')
+        page.click('#nextMode')
         page.click('#pointChoice')
         page.click('#points button[value="5"]')
         page.click('#start')
@@ -159,14 +158,14 @@ with TemporaryDirectory() as temp,static_server(0) as server,sync_playwright() a
         assert len(data['targets'])==30 and data['ranked'] and data['award']['points']>0
         before=api.get('/leaderboard').json()['players']
         assert any(p['name']==alias and p['elo']==data['award']['points'] for p in before)
-        assert sockets[0].is_closed()
-        other.wait_for_function("()=>document.querySelector('#myPlace').innerText.includes('#6')",timeout=3000)
-        other.wait_for_function("([name,elo])=>[...document.querySelectorAll('#standings tr')].some(r=>r.innerText.includes(name)&&r.lastElementChild.innerText===String(elo))",arg=[alias,data['award']['points']],timeout=3000)
+        assert not sockets
+        other.wait_for_function("()=>document.querySelector('#myPlace').innerText.includes('#6')",timeout=20000)
+        other.wait_for_function("([name,elo])=>[...document.querySelectorAll('#standings tr')].some(r=>r.innerText.includes(name)&&r.lastElementChild.innerText===String(elo))",arg=[alias,data['award']['points']],timeout=20000)
         page.click('#viewBoard')
         page.wait_for_selector('#standings')
         save('An Mới')
         page.wait_for_selector('#player',state='hidden')
-        other.wait_for_function("()=>document.querySelector('#standings').innerText.includes('An Mới')",timeout=3000)
+        other.wait_for_function("()=>document.querySelector('#standings').innerText.includes('An Mới')",timeout=20000)
         assert alias not in other.inner_text('#standings')
         other.close()
         print('Live score, rank and rename across browsers OK')

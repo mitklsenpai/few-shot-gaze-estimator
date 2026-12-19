@@ -1,7 +1,9 @@
+import {gallery} from './gallery.js'
+import {mountStudio} from './studio.jsx'
 import './style.css'
 import {dashboard} from './stats.js'
 import {percent,tone} from './accuracy.js'
-import {createIcons,PanelsTopLeft,ChartNoAxesCombined,History,CircleHelp,ImagePlus,Video,ScanEye,Settings2,Maximize,Image as ImageIcon,Focus,Timer,SlidersHorizontal,X,Trophy,UserRound,RefreshCw} from 'lucide'
+import {createIcons,X,RefreshCw} from 'lucide'
 import {setupRanking,syncBoard,startRound,showAward} from './ranking.js'
 import {storage,download} from './store.js'
 import {init,capture} from './vision.js'
@@ -12,32 +14,65 @@ import {predictionChannel} from './prediction.js'
 import {localInference} from './local-inference.js'
 import {calibrate} from './calibration.js'
 import {adaptiveFilter,collect,predictSample,project} from './tracking.js'
-import {nextDot,positionDot,presentDots,evaluateTargets} from './targets.js'
+import {rankedIntervalMs,nextDot,positionDot,presentDots,evaluateTargets} from './targets.js'
 
-createIcons({icons:{PanelsTopLeft,ChartNoAxesCombined,History,CircleHelp,ImagePlus,Video,ScanEye,Settings2,Maximize,Image:ImageIcon,Focus,Timer,SlidersHorizontal,X,Trophy,UserRound,RefreshCw}})
+mountStudio()
+createIcons({icons:{X,RefreshCw}})
 const $=id=>document.getElementById(id)
 const video=document.querySelector('#ready video')
+const slides=gallery($('image'))
+let scene,sceneRequest
 let dynamic=false,previewTimer
+function syncScene(enter=false,fade=false){
+  const visible=dynamic&&ranked&&!document.hidden&&!$('home').hidden&&$('stage').hidden&&!$('result').open
+  if(scene)scene.display(visible,enter,fade)
+  else if(visible&&!sceneRequest){
+    sceneRequest=import('./rank-scene.js').then(module=>{
+      scene=module
+      syncScene(true)
+    }).catch(()=>{sceneRequest=null;notify('Không tải được hiệu ứng 3D. Hãy chuyển chế độ để thử lại.')})
+  }
+}
+document.addEventListener('visibilitychange',()=>syncScene())
+function navigate(dir){
+  if(dynamic)setRanked(!ranked)
+  else slides.move(dir)
+}
+$('prevMode').onclick=()=>navigate(-1)
+$('nextMode').onclick=()=>navigate(1)
+$('previewFrame').onkeydown=e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault()
+    navigate(e.key==='ArrowLeft'?-1:1)
+  }
+}
+function modeLabels(){
+  $('playMode').textContent=ranked?'Thi xếp hạng':'Luyện tập'
+  $('playMode').classList.toggle('competition',ranked)
+  const toggle=ranked?'Chuyển sang luyện tập':'Chuyển sang thi xếp hạng'
+  $('prevMode').setAttribute('aria-label',dynamic?toggle:'Ảnh trước')
+  $('nextMode').setAttribute('aria-label',dynamic?toggle:'Ảnh tiếp theo')
+  $('previewDot').hidden=!dynamic||ranked
+}
 let ranked=false,practiceSettings
 function setRanked(enabled){
   if(enabled===ranked)return
   if(enabled)practiceSettings={duration:$('duration').value,speed:$('dotSpeed').value}
   ranked=enabled
   $('duration').value=enabled?'18':practiceSettings.duration
-  $('dotSpeed').value=enabled?'600':practiceSettings.speed
+  $('dotSpeed').value=enabled?rankedIntervalMs:practiceSettings.speed
   $('duration').disabled=$('dotSpeed').disabled=enabled
-  $('practice').setAttribute('aria-pressed',String(!enabled))
-  $('ranked').setAttribute('aria-pressed',String(enabled))
-  $('playHint').textContent=enabled?'30 chấm · 0,6 giây/chấm':'Nhìn theo chấm đỏ'
+  modeLabels()
+  syncScene(enabled,!enabled)
+  if(dynamic&&!ranked)movePreview()
   readDuration()
   updateSpeed()
 }
-$('practice').onclick=()=>setRanked(false)
-$('ranked').onclick=()=>setRanked(true)
 setupRanking(()=>{
   switchTab('studio')
   setMode(true)
-  setRanked(true)
+  if(ranked)syncScene(true)
+  else setRanked(true)
 })
 const livePreference=[true,false]
 const dotTime=ms=>(ms/1000).toLocaleString('vi-VN')+' giây/chấm'
@@ -53,7 +88,7 @@ function updateSpeed(){
   $('speedValue').value=dotTime(ms)
   $('dotSpeed').setAttribute('aria-valuetext',dotTime(ms))
   clearInterval(previewTimer)
-  if(dynamic)previewTimer=setInterval(movePreview,ms)
+  if(dynamic&&!ranked)previewTimer=setInterval(movePreview,ms)
 }
 $('dotSpeed').oninput=updateSpeed
 function setMode(dots){
@@ -61,13 +96,18 @@ function setMode(dots){
   livePreference[Number(dynamic)]=$('live').checked
   dynamic=dots
   $('live').checked=livePreference[Number(dots)]
-  $('modeName').textContent=dots?'Ảnh động':'Ảnh thử nghiệm'
-  $('image').hidden=$('imageMeta').hidden=$('change').hidden=dots
-  $('previewDot').hidden=$('dotMeta').hidden=$('speedControl').hidden=!dots
-  if(dots)movePreview()
+  $('stillMode').setAttribute('aria-pressed', String(!dots))
+  $('dotMode').setAttribute('aria-pressed', String(dots))
+  slides.stop()
+  $('image').hidden=$('change').hidden=dots
+  $('playMode').hidden=$('speedControl').hidden=!dots
+  modeLabels()
+  syncScene()
+  if(dots&&!ranked)movePreview()
   updateSpeed()
 }
-$('prevMode').onclick=$('nextMode').onclick=()=>setMode(!dynamic)
+$('stillMode').onclick=()=>setMode(false)
+$('dotMode').onclick=()=>setMode(true)
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const viewport=()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio})
 const matches=v=>v.width===innerWidth&&v.height===innerHeight&&v.dpr===devicePixelRatio
@@ -179,7 +219,7 @@ document.addEventListener('fullscreenchange',()=>{
   if(active&&!$('stage').hidden&&!fullscreen())interrupt()
 })
 $('expand').onclick=()=>fullscreen()?leave():enter().catch(e=>alert(e.message))
-$('result').onclose=()=>{clearReplay();leave()}
+$('result').onclose=()=>{clearReplay();leave();syncScene()}
 function notify(message){
   $('toast').textContent=message
   $('toast').hidden=false
@@ -233,8 +273,10 @@ async function switchTab(tab){
   for(const [button,panel] of Object.entries({studio:'home',history:'library',metrics:'dashboard',ranks:'leaderboard'})){
     $(panel).hidden=tab!==button
     $(button).classList.toggle('active',tab===button)
+    $(button).setAttribute('aria-current',tab===button?'page':'false')
   }
   syncBoard()
+  syncScene()
   if(tab==='studio')return
   if(active)stop()
   if(tab==='ranks')return
@@ -275,11 +317,6 @@ function dotThumbnail(dot){
   return c.toDataURL()
 }
 $('help').onclick=()=>$('info').showModal()
-function size(){
-  $('size').textContent=$('image').naturalWidth+' × '+$('image').naturalHeight+' px'
-}
-$('image').onload=size
-if($('image').complete)size()
 $('change').onclick=()=>$('file').click()
 $('file').onchange=async e=>{
   const file=e.target.files[0]
@@ -294,8 +331,7 @@ $('file').onchange=async e=>{
     c.height=Math.max(1,Math.round(bitmap.height*scale))
     c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height)
     bitmap.close()
-    $('image').src=c.toDataURL('image/webp',.93)
-    $('filename').textContent=file.name
+    slides.upload(c.toDataURL('image/webp',.93),file.name)
   }catch{notify('Không đọc được ảnh. Vui lòng chọn ảnh khác.')}
 }
 $('manage').onclick=()=>{
@@ -393,6 +429,12 @@ function finishObservation(){
   $('paused').close()
 }
 $('endSession').onclick=finishObservation
+function showCameraAction(ready){
+  delete $('go').dataset.phase
+  $('go').removeAttribute('aria-label')
+  $('loadLabel').hidden=ready
+  $('fullscreenLabel').hidden=!ready
+}
 function stop(keepScreen=false){
   observation=null
   $('paused').close()
@@ -413,9 +455,10 @@ function stop(keepScreen=false){
   $('start').hidden=false
   $('led').classList.remove('on')
   $('cancel').hidden=$('redo').hidden=true
+  showCameraAction(false)
   $('go').disabled=false
   $('feedback').textContent='Bật webcam để kiểm tra vị trí khuôn mặt.'
-  if(keepScreen!==true)leave()
+  if(keepScreen!==true){leave();syncScene()}
 }
 $('cancel').onclick=stop
 
@@ -441,6 +484,25 @@ function fail(err,signal){
     ['NotFoundError','NotReadableError'].includes(err.name)?'Không mở được webcam. Hãy kiểm tra thiết bị.':
     err.name==='Error'?err.message:'Không kết nối được camera hoặc máy chủ. Hãy thử lại.')
 }
+const openCamera=()=>navigator.mediaDevices.getUserMedia({video:{width:{ideal:960},height:{ideal:540},facingMode:'user'},audio:false})
+let initialCamera
+async function requestCameraPermission(){
+  if(!navigator.mediaDevices?.getUserMedia)return notify('Trình duyệt không hỗ trợ webcam. Hãy mở trang bằng HTTPS.')
+  const permission=await navigator.permissions?.query({name:'camera'}).catch(()=>null)
+  if(active||permission?.state==='granted')return
+  if(permission?.state==='denied')return notify('Hãy cấp quyền webcam trong trình duyệt.')
+  try{
+    initialCamera=openCamera()
+    const stream=await initialCamera
+    // The start handler takes ownership if clicked while the prompt is open.
+    if(initialCamera)stream.getTracks().forEach(track=>track.stop())
+  }catch(error){
+    if(initialCamera)notify(error.name==='NotAllowedError'?'Hãy cấp quyền webcam trong trình duyệt.':'Không mở được webcam. Hãy kiểm tra thiết bị.')
+  }finally{
+    initialCamera=null
+  }
+}
+requestCameraPermission()
 $('start').onclick=async()=>{
   active=new AbortController()
   const {signal}=active
@@ -448,10 +510,16 @@ $('start').onclick=async()=>{
   $('engine').disabled=true
   $('start').disabled=true
   $('go').disabled=$('redo').hidden=true
-  $('feedback').textContent=choice==='backend'?'Đang mở webcam và kết nối máy chủ…':'Đang mở webcam và tải model trên máy…'
+  $('feedback').textContent=''
+  $('goMessage').textContent=choice==='backend'?'Đang kết nối máy chủ':'Đang tải model'
+  $('go').dataset.phase='loading'
+  // Keep one visible spinner cycle even when the model is cached.
+  const firstSpin=new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,800)))
   $('cancel').hidden=false
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:960},height:{ideal:540},facingMode:'user'},audio:false})
+    const camera=initialCamera??openCamera()
+    initialCamera=null
+    const stream=await camera
     if(signal.aborted){stream.getTracks().forEach(t=>t.stop());return}
     video.srcObject=stream
     $('start').hidden=true
@@ -466,6 +534,13 @@ $('start').onclick=async()=>{
       predictEyes=runtime.predict
       engine={provider:runtime.provider,threads:runtime.threads,tracking:'iris'}
     }
+    await firstSpin
+    signal.throwIfAborted()
+    $('go').dataset.phase='success'
+    $('go').setAttribute('aria-label','Đã tải model')
+    await pause(850)
+    signal.throwIfAborted()
+    showCameraAction(true)
     while(!signal.aborted&&$('stage').hidden){
       const ok=!!capture(video)
       const reuse=compatible(calibration)
@@ -478,10 +553,14 @@ $('start').onclick=async()=>{
   }catch(e){fail(e,signal)}
 }
 function begin(redo){
+  if(!active)return $('start').click()
+  if(ranked&&!BOARD_URL){
+    notify('Bảng xếp hạng đang ngoại tuyến. Dùng mũi tên để chuyển về luyện tập.')
+    return
+  }
   const duration=ranked?18:readDuration()
   if(duration===null){$('duration').focus();return}
-  if(active)run(redo,duration)
-  else $('start').click()
+  run(redo,duration)
 }
 $('go').onclick=()=>begin(false)
 $('redo').onclick=()=>begin(true)
@@ -508,10 +587,13 @@ async function fit(signal){
 }
 async function run(redo,duration){
   const {signal}=active
+  const selected=slides.current()
   try{
     $('go').disabled=true
     $('redo').hidden=true
     $('stage').hidden=false
+    slides.stop()
+    syncScene()
     for(const el of document.querySelectorAll("header,main"))el.inert=true
     $('stimulus').hidden=true
     $('progress').textContent=''
@@ -530,7 +612,7 @@ async function run(redo,duration){
     signal.throwIfAborted()
     const img=$('stimulus')
     if(!dynamic){
-      img.src=$('image').src
+      img.src=selected.src
       await img.decode()
     }
     signal.throwIfAborted()
@@ -559,7 +641,7 @@ async function run(redo,duration){
     const ms=duration?duration*1000:Infinity
     // A pause interrupts a continuous fixation even though session time stops.
     const clock=observation=createClock(ms,t=>{if(dynamic)missing.push(t)})
-    const intervalMs=ranked?600:$('dotSpeed').valueAsNumber
+    const intervalMs=ranked?rankedIntervalMs:$('dotSpeed').valueAsNumber
     const endDots=dynamic?presentDots($('stage'),$('redTarget'),targets,clock,ms,signal,intervalMs):null
     if(!duration){
       $('finish').hidden=false
@@ -583,7 +665,7 @@ async function run(redo,duration){
     signal.throwIfAborted()
     if(!samples.length&&!dynamic)throw Error('Không đủ mẫu để lập bản đồ. Hãy thử lại.')
     stop(true)
-    const session={id:new Date().toISOString(),name:dynamic?'Ảnh động':$('filename').textContent,
+    const session={id:new Date().toISOString(),name:dynamic?'Ảnh động':selected.name,
       viewport:calibration.viewport,liveGaze:$('live').checked,seconds,calibration,samples,rawSamples,diagnostics}
     if(dynamic){
       session.duration=duration
@@ -602,7 +684,7 @@ async function run(redo,duration){
           finally{$('saving').close()}
         }
       }
-    }else session.image=img.src.startsWith('data:')?img.src:'/fuji.png'
+    }else session.image=selected.src
     try{await storage('put',session,session.id);await reload()}
     catch{session.unsaved=true}
     show(session)
@@ -644,6 +726,7 @@ function show(session){
   if(score)$('stats').textContent+=' · '+dotTime(session.intervalMs??1000)
   if(session.diagnostics?.engine?.provider==='backend')$('stats').textContent+=' · Máy chủ'
   $('result').showModal()
+  syncScene()
   draw(true)
 }
 function draw(heat){
@@ -722,3 +805,5 @@ $('remove').onclick=async()=>{
   if(!$('library').hidden)switchTab('history')
   if(!$('dashboard').hidden)switchTab('metrics')
 }
+
+if(new URLSearchParams(location.search).get('tab')==='ranks')switchTab('ranks')

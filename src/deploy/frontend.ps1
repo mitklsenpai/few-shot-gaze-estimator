@@ -1,8 +1,7 @@
-param([switch]$WithBackend)
+param([switch]$WithBackend, [string]$Board = $env:GAZE_BOARD)
 $ErrorActionPreference = 'Stop'
-$line = ssh -o BatchMode=yes home-server-remote 'journalctl --user -u gaze-board-tunnel -b -o cat --no-pager | grep -F https:// | grep -F .trycloudflare.com | tail -1'
-if ($LASTEXITCODE -or $line -notmatch 'https://[a-z0-9-]+\.trycloudflare\.com') {throw 'No leaderboard tunnel URL'}
-$board = $Matches[0]
+if (!$Board) { $Board = 'https://gazelab-ranking.few-shot-gaze-estimator.workers.dev' }
+if ($Board -notmatch '^https://[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$') {throw 'Set GAZE_BOARD to the ranking Worker URL'}
 $result = Invoke-RestMethod "$board/leaderboard" -TimeoutSec 15
 if ($null -eq $result.players) {throw 'Leaderboard unavailable'}
 $options = @('--build-env', "GAZE_BOARD=$board")

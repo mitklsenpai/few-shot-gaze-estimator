@@ -2,10 +2,10 @@ import './ranking.css'
 import {bands} from './accuracy.js'
 
 const $=id=>document.getElementById(id)
-const key='gazelab.player.v1'
+const key='gazelab.player.d1.'+BOARD_URL
 const aliasKey=key+'.alias'
 const fmt=n=>n.toLocaleString('vi-VN')
-const initials=name=>name.split(' ').map(s=>Array.from(s)[0]).slice(0,2).join('').toUpperCase()
+const initials=name=>Array.from(name.includes(' ')?name.split(' ').map(s=>Array.from(s)[0]).join(''):name).slice(0,2).join('').toUpperCase()
 function load(){
   try{return JSON.parse(localStorage.getItem(key))}catch{return null}
 }
@@ -33,7 +33,7 @@ function display(){
   $('avatar').title=summary
   $('avatar').setAttribute('aria-label','Hồ sơ người chơi · '+summary)
   $('myName').textContent=summary
-  $('myPlace').textContent=me?'Hạng của bạn · #'+me.rank:'Chưa xếp hạng'
+  $('myPlace').textContent=me?'Hạng của bạn · #'+me.rank:'Hạng của bạn · Chưa xếp hạng'
 }
 
 function persist(data){
@@ -106,52 +106,44 @@ function cell(tag,text,cls){
   return el
 }
 
-let socket,reconnect,watchdog,retry,loading=false,pending=false,backoff=1000
+const flames=new WeakMap()
+function flameAvatar(index){
+  const badge=cell('div','','flameAvatar')
+  badge.setAttribute('aria-hidden','true')
+  const fire=cell('div','','risingFire')
+  badge.append(fire,cell('div','','monogram'))
+  import('./podium-fire.js').then(({mountFire})=>mountFire(fire,index))
+    .then(dispose=>{if(dispose)flames.set(badge,dispose)})
+    .catch(error=>{console.warn('Using animated flame fallback',error);fire.replaceChildren();fire.classList.add('spriteFire')})
+  return badge
+}
+
+function infiniteElo(){
+  const score=cell('span','','infiniteElo')
+  score.setAttribute('role','img')
+  score.setAttribute('aria-label','Elo vô hạn')
+  score.innerHTML=`<svg viewBox="0 0 64 32" aria-hidden="true">
+    <path d="M32 16C24 6 21 4 16 4a12 12 0 0 0 0 24C27 28 37 4 48 4a12 12 0 0 1 0 24C43 28 40 26 32 16Z"
+      fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/>
+  </svg>`
+  return score
+}
+
+let retry,loading=false,pending=false
 const visible=()=>!$('leaderboard').hidden&&!document.hidden
 
 function stopBoard(){
-  clearTimeout(reconnect)
-  clearTimeout(watchdog)
   clearTimeout(retry)
-  const old=socket
-  socket=null
-  old?.close()
   revision++
   pending=loading=false
-  backoff=1000
   $('refreshBoard').disabled=false
-}
-
-function connect(){
-  if(!visible()||socket)return
-  if(!BOARD_URL)return refreshBoard()
-  function disconnected(){
-    socket=null
-    clearTimeout(watchdog)
-    refreshBoard()
-    reconnect=setTimeout(connect,backoff)
-    backoff=Math.min(backoff*2,30000)
-  }
-  try{
-    const ws=socket=new WebSocket(BOARD_URL.replace(/^http/,'ws')+'/leaderboard/live')
-    watchdog=setTimeout(()=>{if(socket===ws)ws.close()},5000)
-    ws.onmessage=e=>{
-      if(socket!==ws||e.data!=='changed')return
-      clearTimeout(watchdog)
-      backoff=1000
-      refreshBoard()
-    }
-    ws.onclose=()=>{if(socket===ws)disconnected()}
-  }catch{disconnected()}
 }
 
 export function syncBoard(){
   if(!visible())return stopBoard()
-  if(socket)return
-  clearTimeout(reconnect)
   if(!$('podium').childElementCount&&!$('standings').tBodies[0].rows.length)
     $('boardStatus').textContent='Đang tải bảng xếp hạng…'
-  connect()
+  refreshBoard()
 }
 
 async function refreshBoard(){
@@ -159,45 +151,68 @@ async function refreshBoard(){
   if(loading){pending=true;return}
   clearTimeout(retry)
   loading=true
-  let failed=false
   const version=++revision
   const status=$('boardStatus'),podium=$('podium'),table=$('standings')
   $('refreshBoard').disabled=true
   try{
     const current=player,token=current?.token
-    const {players,me}=await request('/leaderboard',undefined,token)
+    // An expired local credential must not hide the public standings.
+    const {players,me}=await request('/leaderboard',undefined,token).catch(error=>{
+      if(!token||error.status!==401)throw error
+      return request('/leaderboard',undefined,null)
+    })
     if(version!==revision||current!==player)return
     if(me)persist({me,token})
     const body=table.tBodies[0]
     body.replaceChildren()
-    podium.replaceChildren()
-    const featured=players.length>=3?3:0
-    players.forEach(({name,elo,rank},i)=>{
+    // Retain the three flames when standings refresh.
+    const featured=players[0]?.infinite||players.length>=3 ? Math.min(3,players.length) : 0
+    while(podium.childElementCount>featured){
+      flames.get(podium.lastElementChild.firstElementChild)?.()
+      podium.lastElementChild.remove()
+    }
+    function addRow({name,elo,rank},outside=false){
+      const row=body.insertRow()
+      row.insertCell().textContent='#'+rank
+      const label=row.insertCell()
+      label.textContent=name
+      row.insertCell().textContent=fmt(elo)
+      if(name===me?.name){
+        row.classList.add('mine')
+        if(outside)row.classList.add('outsideTop')
+        label.append(cell('small','Bạn','youTag'))
+      }
+    }
+    players.forEach(({name,elo,rank,infinite},i)=>{
       const mine=name===me?.name
       if(i<featured){
-        const column=cell('div','','place')
-        const icon=cell('span',initials(name),'face')
-        column.append(icon,cell('strong',name),cell('span',fmt(elo)+' Elo'),cell('b','#'+rank))
-        if(mine)column.classList.add('mine')
-        podium.append(column)
-      }else{
-        const row=body.insertRow()
-        if(mine)row.className='mine'
-        row.insertCell().textContent='#'+rank
-        row.insertCell().textContent=name+(mine?' · Bạn':'')
-        row.insertCell().textContent=fmt(elo)
-      }
+        let column=podium.children[i]
+        if(!column){
+          column=cell('div','','place')
+          column.append(flameAvatar(i),cell('strong'),cell('span'),cell('b'))
+          podium.append(column)
+        }
+        column.classList.toggle('mine',mine)
+        column.querySelector('.monogram').textContent=initials(name)
+        const label=column.querySelector('strong')
+        label.textContent=name
+        if(mine)label.append(cell('small','Bạn','youTag'))
+        column.querySelector('span').replaceWith(infinite?infiniteElo():cell('span',fmt(elo)+' Elo'))
+        column.querySelector('b').textContent='#'+rank
+      }else addRow({name,elo,rank})
     })
+    if(me&&!players.some(p=>p.name===me.name))addRow(me,true)
     table.hidden=body.rows.length===0
-    status.textContent=players.length?'':'Chưa có người chơi. Hãy bắt đầu lượt thi đầu tiên.'
+    status.textContent=token&&!me?'Hồ sơ không hợp lệ. Đang xem bảng công khai.':
+      players.length?'':'Chưa có người chơi. Hãy bắt đầu lượt thi đầu tiên.'
   }catch(e){
-    if(version===revision){failed=true;status.textContent=e.message}
+    if(version===revision){status.textContent=e.message}
   }finally{
     if(version===revision){
       loading=false
       $('refreshBoard').disabled=false
       if(pending){pending=false;refreshBoard()}
-      else if(BOARD_URL&&(failed||socket?.readyState!==1))retry=setTimeout(refreshBoard,6000)
+      else if(BOARD_URL&&visible())retry=setTimeout(refreshBoard,15000)
     }
   }
 }
@@ -214,6 +229,16 @@ export function setupRanking(play){
   $('avatar').onclick=()=>profile()
   $('closePlayer').onclick=()=>$('player').close()
   $('player').oncancel=e=>{if($('savePlayer').disabled)e.preventDefault()}
+  const toggle=$('toggleFire')
+  function setMotion(enabled){
+    toggle.setAttribute('aria-pressed',String(enabled))
+    toggle.textContent=enabled?'Tạm dừng lửa':'Bật lửa động'
+    $('podium').classList.toggle('paused',!enabled)
+    toggle.dispatchEvent(new Event('firechange'))
+  }
+  const playFire=new URLSearchParams(location.search).get('fire')==='on'
+  setMotion(playFire||!matchMedia('(prefers-reduced-motion: reduce)').matches)
+  toggle.onclick=()=>setMotion(toggle.getAttribute('aria-pressed')!=='true')
   $('refreshBoard').onclick=refreshBoard
   document.addEventListener('visibilitychange',syncBoard)
   window.addEventListener('pagehide',stopBoard)

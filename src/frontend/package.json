@@ -1,1 +1,31 @@
-{"name":"gaze-lab-mvp","private":true,"type":"module","scripts":{"build":"node build.js","build:static":"node build.js --static"},"dependencies":{"@fontsource/be-vietnam-pro":"^5.3.1","@fontsource/ibm-plex-mono":"^5.3.2","@mediapipe/tasks-vision":"^1.4.0","lucide":"^1.91.0","mediabunny":"^1.66.7","onnxruntime-web":"1.31.1"},"devDependencies":{"esbuild":"^0.28.2"}}
+{
+  "name": "gaze-lab-mvp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js && tailwindcss -i theme.css -o dist/theme.css --minify",
+    "build:static": "node build.js --static && tailwindcss -i theme.css -o dist-static/theme.css --minify"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.3.1",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@mediapipe/tasks-vision": "^1.4.0",
+    "@paper-design/shaders": "0.0.84",
+    "@radix-ui/react-slot": "^1.5.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide": "^1.91.0",
+    "lucide-react": "^1.94.0",
+    "mediabunny": "^1.66.7",
+    "onnxruntime-web": "1.31.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwind-merge": "^3.7.3",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5"
+  }
+}

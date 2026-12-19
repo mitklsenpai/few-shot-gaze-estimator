@@ -18,11 +18,9 @@ Chọn **Xếp hạng → Thi xếp hạng** hoặc **Ảnh động → Thi xế
 | Top 4 | Từ 40% đến dưới 60% | 12–17 | 5 |
 | Top 5 | Dưới 40% | 0–11 | 1 |
 
-Bảng hiển thị 100 người có tổng Elo cao nhất và hạng riêng của người xem. Người bằng điểm cùng hạng. Hồ sơ gửi biệt danh qua `/profile`. Lượt thi dùng mã do `/start` cấp. Khi kết thúc, trình duyệt gửi mã lượt và số chấm trúng đến `/finish` kèm mã xác thực. Máy chủ kiểm tra thời hạn, chủ sở hữu và tổng điểm trước khi cộng một lần. Kết quả do trình duyệt tính nên vẫn có thể bị giả mạo. Không gửi tọa độ, ảnh mắt hay dữ liệu hiệu chỉnh cho bảng xếp hạng.
+Hạng 1 dành cho mục cố định `admin` có biểu tượng Elo vô hạn. Bảng hiển thị thêm 99 người có tổng Elo cao nhất và hạng riêng của người xem. Người bằng điểm cùng hạng. Hồ sơ gửi biệt danh qua `/profile`. Lượt thi dùng mã do `/start` cấp. Khi kết thúc, trình duyệt gửi mã lượt và số chấm trúng đến `/finish` kèm mã xác thực. Máy chủ kiểm tra thời hạn, chủ sở hữu và tổng điểm trước khi cộng một lần. Kết quả do trình duyệt tính nên vẫn có thể bị giả mạo. Không gửi tọa độ, ảnh mắt hay dữ liệu hiệu chỉnh cho bảng xếp hạng.
 
-Khi tab **Xếp hạng** đang hiển thị, trình duyệt nhận tín hiệu `changed` qua WebSocket `/leaderboard/live` rồi đọc lại bảng và hạng cá nhân qua HTTPS. Kênh này không gửi tên, điểm hoặc mã người chơi. Máy chủ kiểm tra `PRAGMA data_version` trên một kết nối SQLite dùng chung mỗi 250 ms khi có người xem. Cả thay đổi trực tiếp trong SQLite và thay đổi qua API đều được phát hiện. Không cần bảng lưu sự kiện.
-
-Rời bảng hoặc ẩn tab sẽ đóng kết nối. Khi người dùng quay lại, ứng dụng đồng bộ lại bảng. Nếu mất WebSocket, trình duyệt tự kết nối lại và tạm thời truy vấn qua HTTPS khoảng mỗi 6 giây. Nút **Làm mới** vẫn cho phép kiểm tra ngay.
+Khi tab **Xếp hạng** hiển thị, web tải dữ liệu từ Worker mỗi 15 giây. Rời bảng hoặc ẩn trang sẽ dừng truy vấn. Nút **Làm mới** cập nhật ngay.
 
 ## Chạy model trên máy người dùng, không cần API
 
@@ -61,7 +59,8 @@ Bật webcam rồi thực hiện hiệu chỉnh 5 hoặc 9 điểm. Nếu chọn
 - Cách xoay và cắt mắt theo khóe mắt trên web khác phép chuẩn hóa 3D của MPIIGaze. Kết quả LOPO không đại diện độ chính xác của MVP. Cần đánh giá trên các điểm độc lập với người thật.
 - Trình duyệt áp dụng ma trận hiệu chỉnh, làm mượt và lưu IndexedDB theo origin. Mỗi phiên chứa bản sao hiệu chỉnh. Xóa hiệu chỉnh hiện tại vẫn giữ bản trong các phiên cũ. Xóa cả phiên hoặc dữ liệu trang để dọn toàn bộ. File tải xuống do người dùng tự quản lý.
 - CSV dùng mili giây từ đầu phiên và tọa độ viewport chuẩn hóa 0–1 tính từ góc trên trái, bao gồm phần viền ảnh. JSON có thêm kích thước màn hình, cấu hình và ảnh. Bản đồ nhiệt ước lượng thời gian nhìn tích lũy theo vùng từ các mẫu hợp lệ. Đường nhìn nối các mẫu hợp lệ.
-- API suy luận tùy chọn không có cơ sở dữ liệu. Dịch vụ bảng xếp hạng lưu hai cột SQLite là `name` và `elo`. Hạng được tính khi truy vấn. Uvicorn tắt log truy cập. Bộ đếm giới hạn yêu cầu dùng mã băm tạm thời trong RAM. Cloudflare chuyển tiếp HTTPS đến máy chủ. CORS giới hạn origin trình duyệt.
+- Worker dùng D1 lưu ID, biệt danh, tên chuẩn hóa để kiểm tra trùng và Elo. Hạng được tính khi truy vấn. Khóa ký nằm trong Worker secret. CORS giới hạn nguồn truy cập từ trình duyệt.
+
 
 ## API tùy chọn cho chế độ Máy chủ
 
@@ -124,34 +123,42 @@ python -m playwright install chromium
 python src/frontend/check.py http://127.0.0.1:5173
 ```
 
-## Vận hành home-server
+## Vận hành bảng xếp hạng Cloudflare D1
 
-Bản công khai dùng `gaze-board` trên 127.0.0.1 cổng 8792 và `gaze-board-tunnel`. Dịch vụ dùng Python, FastAPI, Uvicorn, websockets trong môi trường sẵn có và SQLite tích hợp. Biến `ORIGINS` trong `~/gaze-mvp/origins.env` cho phép trang chính thức. Cập nhật dịch vụ hiện có bằng các lệnh sau.
-
-```powershell
-ssh home-server-remote 'mkdir -p ~/gaze-mvp/leaderboard ~/.config/systemd/user'
-scp src/leaderboard/board.py home-server-remote:gaze-mvp/leaderboard/
-scp src/deploy/gaze-board.service src/deploy/gaze-board-tunnel.service home-server-remote:.config/systemd/user/
-ssh home-server-remote 'systemctl --user daemon-reload && systemctl --user enable --now gaze-board gaze-board-tunnel && systemctl --user restart gaze-board'
-```
-
-Giữ an toàn cả `~/.local/share/gazelab/leaderboard.sqlite3` và `signing.key` cùng thư mục, quyền 0600. Khóa dùng chung cho dịch vụ, không đưa vào Git hoặc Vercel. Khi sao lưu, dùng SQLite backup để bảo toàn rowid và lưu khóa ở nơi riêng tư. Khi phục hồi, dừng dịch vụ và khôi phục đúng cặp tệp. Không tạo lại các dòng từ CSV, xóa người chơi thủ công hoặc đánh lại rowid vì mã hồ sơ gắn với rowid.
-
-Quick Tunnel đổi địa chỉ khi tiến trình tunnel khởi động lại. Lúc đó chạy lệnh sau từ máy đã liên kết Vercel để lấy địa chỉ bảng xếp hạng mới, kiểm tra kết nối và phát hành lại bản chỉ suy luận trên trình duyệt. Thao tác này công khai tệp p06 gốc. Nếu tunnel gián đoạn, chế độ luyện tập vẫn hoạt động.
+Chạy các lệnh sau từ thư mục gốc với Node 24. Tạo khóa cục bộ một lần. Nếu đã có `.dev.vars` thì giữ nguyên.
 
 ```powershell
-./src/deploy/frontend.ps1
+Push-Location src/leaderboard
+npm.cmd ci
+if (!(Test-Path .dev.vars)) {
+    node -e "require('fs').writeFileSync('.dev.vars','SIGNING_KEY='+require('crypto').randomBytes(32).toString('hex'),{flag:'wx'})"
+}
+npm.cmd test
+npx.cmd wrangler d1 migrations apply gazelab-ranking --local
+npm.cmd run dev
 ```
 
-Để kiểm thử độc lập, đặt URL giả trong lúc build. Kịch bản Playwright chặn mọi yêu cầu bảng xếp hạng và trả kết quả từ SQLite tạm thời.
+Trong terminal khác, đặt `$env:GAZE_BOARD='http://127.0.0.1:8787'`, chạy `npm.cmd --prefix src/frontend run build:static` rồi `python src/frontend/preview.py`. Mở http://127.0.0.1:5173. Kiểm thử trình duyệt bằng `python -X utf8 tests/check_leaderboard.py` dùng dịch vụ SQLite cô lập để kiểm tra giao thức.
+
+### Triển khai
+
+Trong `src/leaderboard`, dùng hồ sơ Cloudflare riêng trên Windows.
 
 ```powershell
-$env:GAZE_BOARD='https://test-only.trycloudflare.com'
-npm.cmd --prefix src/frontend run build:static
-Remove-Item Env:GAZE_BOARD
-python -m pytest tests/test_leaderboard.py -q
-python tests/check_leaderboard.py
+$env:XDG_CONFIG_HOME=Join-Path $env:LOCALAPPDATA 'GazeLabCloudflare'
+npx.cmd wrangler whoami
 ```
+
+Nếu chưa đăng nhập, chạy `npx.cmd wrangler login`. Khi tạo môi trường mới, chạy `npx.cmd wrangler d1 create gazelab-ranking` rồi điền UUID vào `database_id` trong wrangler.toml. Đổi URL Worker trong build.js, vercel.json và frontend.ps1 nếu dùng tên miền khác. Xác nhận ORIGINS chứa địa chỉ web chính thức. D1 mới bắt đầu từ bảng trống. Hồ sơ được lưu theo URL Worker nên mã từ hệ thống cũ không được tự gửi sang dịch vụ mới.
+
+```powershell
+npx.cmd wrangler d1 migrations apply gazelab-ranking --remote
+npx.cmd wrangler deploy
+# Chỉ tạo khóa khi khởi tạo lần đầu. Thay khóa sẽ vô hiệu hóa mã hồ sơ.
+node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))" | npx.cmd wrangler secret put SIGNING_KEY
+```
+
+Từ thư mục gốc, chạy `./src/deploy/frontend.ps1 -Board https://gazelab-ranking.few-shot-gaze-estimator.workers.dev` với URL đã triển khai. Script kiểm tra API trước khi phát hành Vercel. Mặc định model chạy trên trình duyệt. Tùy chọn `-WithBackend` chỉ dành cho benchmark suy luận.
 
 ### Dịch vụ suy luận tùy chọn cho benchmark
 

@@ -23,9 +23,53 @@ def check(browser, base, expected, count, deny_gpu=False):
         page.route('**/ort.webgpu.bundle.min.mjs', lambda r: r.abort())
     page.goto(base, wait_until='networkidle')
     assert page.evaluate('crossOriginIsolated')
+    assert page.inner_text('#go')=='Nạp model'
     assert page.input_value('#engine')=='iris' and not page.is_visible('#engine')
     assert not page.locator('#engine option[value=webgpu], #engine option[value=wasm]').count()
+    page.click('#prevMode')
+    assert page.get_attribute('#image','src')=='/tet-9.jpg'
+    page.press('#prevMode','ArrowRight')
+    assert page.get_attribute('#image','src')=='/fuji.png'
     page.click('#nextMode')
+    assert page.get_attribute('#image','src')=='/anime.png'
+    page.click('#dotMode')
+    assert page.inner_text('#go')=='Nạp model'
+    assert page.inner_text('#playMode')=='Luyện tập'
+    page.fill('#duration','7')
+    page.press('#dotSpeed','End')
+    if not deny_gpu:
+        for width,height in [(320,568),(390,844),(844,390),(1024,600),(1366,768),(1360,900)]:
+            page.set_viewport_size(dict(width=width,height=height))
+            assert page.evaluate('''() => document.documentElement.scrollHeight <= innerHeight &&
+                document.documentElement.scrollWidth <= innerWidth &&
+                document.querySelector('#go').getBoundingClientRect().bottom <= innerHeight &&
+                document.querySelector('#previewFrame').clientHeight > 100'''), (width,height)
+        page.emulate_media(reduced_motion='no-preference')
+    page.click('#nextMode')
+    page.wait_for_selector('#rankScene canvas',state='attached')
+    if not deny_gpu:
+        for phase in ('grip','jump','idle'):
+            page.wait_for_selector(f'#rankScene[data-phase="{phase}"]',timeout=5000)
+        preview=page.locator('#rankScene')
+        frames=set()
+        for _ in range(4):
+            frames.add(preview.screenshot())
+        assert len(frames)>1
+        page.emulate_media(reduced_motion='reduce')
+        assert page.locator('#playScare').count()==0
+        page.click('#prevMode')
+        page.click('#prevMode')
+        assert page.input_value('#dotSpeed')=='600'
+        page.wait_for_selector('#rankScene[data-phase="grip"]')
+        page.wait_for_selector('#rankScene[data-phase="jump"]')
+        page.emulate_media(reduced_motion='no-preference')
+        print('3D grip, jump, idle movement and automatic replay OK')
+    assert page.inner_text('#playMode')=='Thi xếp hạng'
+    assert page.is_hidden('#previewDot') and page.is_disabled('#duration')
+    page.click('#prevMode')
+    page.wait_for_selector('#rankScene',state='hidden')
+    assert page.input_value('#duration')=='7' and page.input_value('#dotSpeed')=='2000'
+    assert page.is_visible('#previewDot')
     page.click('#pointChoice')
     page.click(f'#points button[value="{count}"]')
     page.fill('#duration','2')
@@ -35,9 +79,10 @@ def check(browser, base, expected, count, deny_gpu=False):
         for _ in range(14):
             page.press('#dotSpeed','ArrowRight')
     page.check('#live')
-    page.click('#start')
+    page.click('#go')
     page.wait_for_selector('#led.on, #toast:not([hidden])',timeout=90000)
     assert page.is_visible('#led.on'), page.text_content('#toast')
+    assert page.inner_text('#go')=='Bắt đầu toàn màn hình'
     assert all(label not in page.inner_text('body') for label in ['WebGPU','WASM'])
     page.click('#go')
     page.wait_for_selector('#gaze:not([hidden]), #toast:not([hidden])',timeout=90000)
@@ -76,6 +121,19 @@ def check(browser, base, expected, count, deny_gpu=False):
           for k in ['outputMs','paintMs']})
     assert all(label not in page.inner_text('#stats') for label in ['WebGPU','WASM'])
     assert page.evaluate("document.querySelector('video').srcObject===null")
+    if check_heat:
+        page.click('#close')
+        page.click('#stillMode')
+        page.fill('#duration','1')
+        page.click('#start')
+        page.wait_for_selector('#led.on',timeout=60000)
+        page.click('#go')
+        page.wait_for_selector('#result[open]',timeout=60000)
+        with page.expect_download() as export:
+            page.click('#save')
+        session=json.loads(export.value.path().read_text(encoding='utf8'))
+        assert session['image']=='/anime.png' and session['name']=='Cô gái áo đỏ'
+        print('Still image and session export OK')
     assert not errors and not unexpected,(errors,unexpected)
     page.close()
 

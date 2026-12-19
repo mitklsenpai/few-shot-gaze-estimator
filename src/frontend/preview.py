@@ -8,6 +8,11 @@ ROOT = Path(__file__).resolve().parent
 HEADERS = json.loads((ROOT/'vercel.json').read_text(encoding='utf8'))['headers'][0]['headers']
 
 
+for header in HEADERS:
+    if header['key']=='Content-Security-Policy':
+        header['value']=header['value'].replace('connect-src ', 'connect-src http://127.0.0.1:8787 ')
+
+
 class StaticFiles(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, '.mjs':'text/javascript',
                       '.js':'text/javascript', '.wasm':'application/wasm'}

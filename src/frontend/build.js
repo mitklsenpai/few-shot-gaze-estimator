@@ -5,8 +5,9 @@ import art from './scene.js'
 const standalone=process.argv.includes('--static')
 const outdir=standalone?'dist-static':'dist'
 const api=standalone||process.env.GAZE_CLIENT_ONLY==='1'?'':process.env.GAZE_API??(process.env.VERCEL?'':'http://127.0.0.1:8791')
-const board=process.env.GAZE_BOARD??(existsSync('board-url.txt')?readFileSync('board-url.txt','utf8').trim():'')
-if(board && !/^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/.test(board))throw Error('Expected a GazeLab HTTPS tunnel for GAZE_BOARD')
+const board=process.env.GAZE_BOARD??'https://gazelab-ranking.few-shot-gaze-estimator.workers.dev'
+if(board && !/^https:\/\/[a-z0-9-]+\.[a-z0-9-]+\.workers\.dev$/.test(board) &&
+  !(board==='http://127.0.0.1:8787' && !process.env.VERCEL))throw Error('Expected a Workers URL for GAZE_BOARD')
 mkdirSync(outdir,{recursive:true})
 const source=existsSync('../api/p06.onnx')?'../api/p06.onnx':'p06.onnx'
 const sha=createHash('sha256').update(readFileSync(source)).digest('hex')
@@ -22,8 +23,9 @@ for(const file of ['ort.webgpu.bundle.min.mjs','ort.wasm.bundle.min.mjs',
 await build({entryPoints:['inference-worker.js'],bundle:true,format:'esm',outdir,
   define:{ORT_DIR:JSON.stringify('/'+runtime+'/'),MODEL_PATH:JSON.stringify('/'+modelFile),
     MODEL_INTEGRITY:JSON.stringify('sha256-'+Buffer.from(sha,'hex').toString('base64'))}})
-for (const file of ['index.html','fuji.png','face_landmarker.task']) cpSync(file,outdir+'/'+file)
+for (const file of ['index.html','flame-1.webp','flame-2.webp','flame-3.webp','fuji.png','anime.png','tet-9.jpg','specter.mp4','face_landmarker.task']) cpSync(file,outdir+'/'+file)
 cpSync('node_modules/@mediapipe/tasks-vision/wasm',outdir+'/wasm',{recursive:true})
 writeFileSync(outdir+'/lake.svg',art)
-await build({entryPoints:['app.js'],bundle:true,minify:true,outdir,format:'esm',splitting:true,
+for(const file of ['LICENSE','NOTICE'])cpSync('node_modules/@paper-design/shaders/'+file,outdir+'/paper-shaders-'+file+'.txt')
+await build({entryPoints:['app.js'],external:['/flame-*.webp'],bundle:true,minify:true,outdir,format:'esm',splitting:true,
   loader:{'.woff2':'file','.woff':'file'},define:{API_URL:JSON.stringify(api),BOARD_URL:JSON.stringify(board)}})
