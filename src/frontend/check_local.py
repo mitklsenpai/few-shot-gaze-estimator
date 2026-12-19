@@ -85,6 +85,8 @@ def check(browser, base, expected, count, deny_gpu=False):
     assert page.inner_text('#go')=='Bắt đầu toàn màn hình'
     assert all(label not in page.inner_text('body') for label in ['WebGPU','WASM'])
     page.click('#go')
+    page.wait_for_selector('#countdown[open]')
+    assert page.inner_text('#countNumber')=='5' and page.is_hidden('#target')
     page.wait_for_selector('#gaze:not([hidden]), #toast:not([hidden])',timeout=90000)
     assert page.is_visible('#gaze'),page.text_content('#toast')
     if check_heat:
@@ -128,11 +130,38 @@ def check(browser, base, expected, count, deny_gpu=False):
         page.click('#start')
         page.wait_for_selector('#led.on',timeout=60000)
         page.click('#go')
+        page.wait_for_selector('#calChoice[open]')
+        assert page.locator('#savedDiagram i').count()==count
+        assert page.evaluate("document.activeElement.id")=='useSaved'
+        page.keyboard.press('Enter')
+        page.wait_for_selector('#stimulus',timeout=4500)
+        page.keyboard.press('Escape')
+        page.click('#resume')
+        page.wait_for_selector('#countdown[open]')
+        assert page.inner_text('#countNumber')=='3'
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#paused[open]')
+        page.click('#resume')
+        page.wait_for_selector('#countdown[open]')
+        page.wait_for_timeout(1500)
+        assert page.is_visible('#countdown') and page.is_hidden('#gaze')
+        page.wait_for_selector('#countdown',state='hidden')
         page.wait_for_selector('#result[open]',timeout=60000)
         with page.expect_download() as export:
             page.click('#save')
         session=json.loads(export.value.path().read_text(encoding='utf8'))
         assert session['image']=='/anime.png' and session['name']=='Cô gái áo đỏ'
+        assert session['seconds']==1 and session['samples']
+        page.click('#close')
+        page.click('#start')
+        page.wait_for_selector('#led.on',timeout=60000)
+        page.click('#go')
+        page.click('#refit')
+        page.wait_for_selector('#countdown[open]')
+        assert page.inner_text('#countNumber')=='5'
+        page.keyboard.press('Escape')
+        page.wait_for_selector('#stage',state='hidden')
+        assert 'Đã lưu' in page.inner_text('#state')
         print('Still image and session export OK')
     assert not errors and not unexpected,(errors,unexpected)
     page.close()

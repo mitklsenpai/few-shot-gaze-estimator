@@ -2,6 +2,10 @@
 
 [Ứng dụng](https://gaze-lab-mvp.vercel.app) chạy trong trình duyệt trên máy tính. Chọn ảnh, nhập số giây quan sát không âm (0 mặc định là vô hạn, chấp nhận dấu phẩy hoặc chấm thập phân), bật webcam rồi chọn **Bắt đầu toàn màn hình**. Rê chuột hoặc dùng phím mũi tên để xem sơ đồ trong danh sách Hiệu chỉnh. Chọn 5 điểm (tâm và bốn góc) hoặc 9 điểm (mặc định, thêm trung điểm bốn cạnh) khi thiết lập phiên. Hai cấu hình được lưu độc lập. File cũ thiếu `point_count` được coi là 9 điểm. Vùng nhìn trực tiếp bật mặc định để trình diễn. Lớp màu nóng dần khi bạn giữ ánh nhìn tại cùng một vùng. Khi đo phản ứng tự nhiên, bỏ chọn mục này trước khi bắt đầu. Kết quả vẫn có bản đồ nhiệt và đường nhìn. Chỉ dùng lại hiệu chỉnh toàn màn hình cùng kích thước và tỉ lệ điểm ảnh. Với chế độ Vô hạn, nhấn **Kết thúc và lưu** để xem kết quả và lưu thời lượng thực tế. Esc trong lúc quan sát sẽ tạm dừng. Chuyển tab sẽ hủy phiên và tắt camera. Dùng nút bên cạnh Hiệu chỉnh để nhập hoặc tải JSON. Hiệu chỉnh lại khi đổi tư thế, màn hình hoặc webcam.
 
+Khi có bản hiệu chỉnh phù hợp, chọn **Tiếp tục với bản đã lưu** (Enter) hoặc **Hiệu chỉnh lại**. Trước mỗi lần hiệu chỉnh, màn hình đếm ngược 5 giây. Nhấn Esc ở bước chuẩn bị để thoát và giữ bản cũ.
+
+Sau khi tạm dừng, chọn **Tiếp tục** để đếm ngược 3 giây. Nhấn Esc trong lúc này để quay lại màn hình tạm dừng. Thời gian đếm ngược không tính vào thời gian quan sát.
+
 ## Xếp hạng online
 
 Mỗi hồ sơ trình duyệt mới tự nhận một biệt danh ngẫu nhiên khi mở trang. Các tab cùng hồ sơ dùng chung tên. Ứng dụng chỉ đăng ký tên với máy chủ khi người chơi lưu tên hoặc bắt đầu thi sau hiệu chỉnh. Nếu tên mặc định đã có người dùng, ứng dụng tự chọn tên khác khi đăng ký lượt thi. Luyện tập không tạo bản ghi trên máy chủ.

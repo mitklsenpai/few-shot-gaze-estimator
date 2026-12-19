@@ -134,13 +134,16 @@ const compatible=c=>c?.fullscreen && (c.point_count??9)===pointCount && c.viewpo
 const options=[...$('points').children]
 function preview(button){
   for(const option of options)option.classList.toggle('highlight',option===button)
-  $('diagram').replaceChildren()
   $('diagram').setAttribute('aria-label','Sơ đồ '+button.textContent)
-  for(const [x,y] of grids[button.value]){
+  drawGrid($('diagram'),button.value)
+}
+function drawGrid(container,count){
+  container.replaceChildren()
+  for(const [x,y] of grids[count]){
     const dot=document.createElement('i')
     dot.style.left=x*100+'%'
     dot.style.top=y*100+'%'
-    $('diagram').append(dot)
+    container.append(dot)
   }
 }
 function toggleMenu(open){
@@ -392,37 +395,95 @@ function createClock(limit,onResume){
     }
   }
 }
+async function chooseCalibration(){
+  const dialog=$('calChoice')
+  drawGrid($('savedDiagram'),pointCount)
+  $('savedPoints').textContent='Hiệu chỉnh '+pointCount+' điểm'
+  const date=new Date(calibration.date)
+  $('savedTime').textContent=Number.isFinite(date.getTime())
+    ?'Đã lưu lúc '+date.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})+' · '+date.toLocaleDateString('vi-VN')
+    :'Đã lưu trên thiết bị'
+  dialog.returnValue=''
+  dialog.showModal()
+  await new Promise(resolve=>dialog.addEventListener('close',resolve,{once:true}))
+  return dialog.returnValue
+}
+
+async function countdown(signal,resuming=false){
+  const dialog=$('countdown')
+  const duration=resuming?3000:5000
+  $('countAction').textContent=resuming?'Tạm dừng':'Thoát'
+  $('countTitle').textContent=resuming?'Sẵn sàng tiếp tục':'Chuẩn bị hiệu chỉnh '+pointCount+' điểm'
+  $('countGuide').textContent=resuming?'Nhìn vào giữa màn hình để tiếp tục quan sát.':'Giữ đầu ổn định và nhìn thẳng vào màn hình.'
+  dialog.showModal()
+  const close=()=>dialog.close()
+  signal.addEventListener('abort',close,{once:true})
+  const start=performance.now()
+  let previous
+  try{
+    while(true){
+      signal.throwIfAborted()
+      const remaining=duration-(performance.now()-start)
+      if(remaining<=0)break
+      $('countArc').style.strokeDashoffset=1-remaining/duration
+      const seconds=Math.ceil(remaining/1000)
+      if(previous!==seconds){
+        previous=seconds
+        const number=$('countNumber')
+        number.textContent=seconds
+        if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+          number.animate([{opacity:.4,transform:'scale(.9)'},{opacity:1,transform:'scale(1)'}],200)
+      }
+      await new Promise(requestAnimationFrame)
+    }
+  }finally{
+    signal.removeEventListener('abort',close)
+    if(!signal.aborted)close()
+  }
+}
+$('countdown').oncancel=e=>{e.preventDefault();interrupt()}
+let resuming
 function interrupt(){
   const clock=observation
   if(!clock){stop();return}
-  if(clock.done||clock.paused)return
+  if(clock.done||clock.paused&&!resuming)return
+  resuming?.abort()
+  resuming=null
   clock.freeze()
   heatOverlay.clear()
   $('pauseInfo').textContent='Đã quan sát '+Number((clock.elapsed()/1000).toFixed(1)).toLocaleString('vi-VN')+' giây'
   $('resume').disabled=false
-  $('paused').showModal()
+  if(!$('paused').open)$('paused').showModal()
 }
 $('paused').oncancel=e=>e.preventDefault()
 $('resume').onclick=async()=>{
   const clock=observation
-  if(!clock?.paused||clock.done)return
+  if(!clock?.paused||clock.done||resuming)return
+  const attempt=resuming=new AbortController()
   $('resume').disabled=true
   try{
     if(!fullscreen())await enter()
     await new Promise(requestAnimationFrame)
-    if(clock!==observation||clock.done)return
+    if(attempt.signal.aborted)return
     if(!fullscreen()||!matches(measurement))throw Error('Hãy khôi phục kích thước màn hình ban đầu để tiếp tục hoặc chọn kết thúc và lưu.')
     $('paused').close()
+    await countdown(attempt.signal,true)
+    attempt.signal.throwIfAborted()
     clock.resume()
   }catch(e){
-    if(clock===observation&&!clock.done){
+    if(!attempt.signal.aborted){
+      if(!$('paused').open)$('paused').showModal()
       $('pauseInfo').textContent=e.message
       $('resume').disabled=false
     }
+  }finally{
+    if(resuming===attempt)resuming=null
   }
 }
 function finishObservation(){
   if(!observation||observation.done)return
+  resuming?.abort()
+  resuming=null
   observation.freeze()
   observation.done=true
   $('finish').hidden=true
@@ -437,6 +498,9 @@ function showCameraAction(ready){
 }
 function stop(keepScreen=false){
   observation=null
+  resuming?.abort()
+  resuming=null
+  $('calChoice').close()
   $('paused').close()
   active?.abort()
   active=null
@@ -580,9 +644,10 @@ async function fit(signal){
   const result=engine.provider==='backend'?await api('/calibrate',signal,JSON.stringify(points)):calibrate(points,model)
   if(hybrid())result.iris=irisCalibration(points)
   signal.throwIfAborted()
-  calibration={...result,point_count:pointCount,fullscreen:true,viewport:measurement,date:new Date().toISOString()}
-  profiles[pointCount]=calibration
-  await storage('put',calibration,calKeys[pointCount])
+  const next={...result,point_count:pointCount,fullscreen:true,viewport:measurement,date:new Date().toISOString()}
+  await storage('put',next,calKeys[pointCount])
+  profiles[next.point_count]=next
+  calibration=profiles[pointCount]
   status()
 }
 async function run(redo,duration){
@@ -604,8 +669,18 @@ async function run(redo,duration){
     signal.throwIfAborted()
     if(!fullscreen())throw Error('Đã thoát toàn màn hình.')
     measurement=viewport()
+    const canReuse=compatible(calibration)&&matches(calibration.viewport)
+    let needsFit=redo||!canReuse
+    if(!needsFit){
+      const choice=await chooseCalibration()
+      signal.throwIfAborted()
+      if(!choice)return stop()
+      needsFit=choice==='redo'
+    }
+    if(needsFit)await countdown(signal)
+    signal.throwIfAborted()
     $('target').hidden=false
-    if(redo||!compatible(calibration)||!matches(calibration.viewport))await fit(signal)
+    if(needsFit)await fit(signal)
     signal.throwIfAborted()
     if(ranked)$('progress').textContent='Đang bắt đầu lượt thi…'
     const submit=ranked?await startRound(signal):null

@@ -236,9 +236,22 @@ export function setupRanking(play){
     $('podium').classList.toggle('paused',!enabled)
     toggle.dispatchEvent(new Event('firechange'))
   }
-  const playFire=new URLSearchParams(location.search).get('fire')==='on'
-  setMotion(playFire||!matchMedia('(prefers-reduced-motion: reduce)').matches)
-  toggle.onclick=()=>setMotion(toggle.getAttribute('aria-pressed')!=='true')
+  const motionKey='gazelab.podium.motion'
+  let preference=new URLSearchParams(location.search).get('fire')
+  if(preference!=='on'&&preference!=='off'){
+    try{preference=localStorage.getItem(motionKey)}catch{}
+  }
+  setMotion(preference==='on'||(preference!=='off'&&!matchMedia('(prefers-reduced-motion: reduce)').matches))
+  toggle.onclick=()=>{
+    const enabled=toggle.getAttribute('aria-pressed')!=='true'
+    setMotion(enabled)
+    try{localStorage.setItem(motionKey,enabled?'on':'off')}catch{}
+    const url=new URL(location.href)
+    if(url.searchParams.has('fire')){
+      url.searchParams.delete('fire')
+      history.replaceState(history.state,'',url)
+    }
+  }
   $('refreshBoard').onclick=refreshBoard
   document.addEventListener('visibilitychange',syncBoard)
   window.addEventListener('pagehide',stopBoard)

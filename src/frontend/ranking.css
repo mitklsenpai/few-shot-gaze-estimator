@@ -50,13 +50,29 @@
 .flameAvatar{width:min(98%,120px);position:relative;aspect-ratio:4/5;display:grid;place-items:center;container-type:inline-size;pointer-events:none}
 .place:first-child .flameAvatar{width:min(100%,148px)}
 .monogram{position:relative;top:20%;width:52%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:2px solid var(--spark);color:var(--spark);background:radial-gradient(var(--core) 45%,color-mix(in srgb,var(--core) 65%,var(--fire)));box-shadow:0 0 8px var(--medal),0 0 15px var(--fire);font:700 20cqw/1 'Be Vietnam Pro',sans-serif}
-.risingFire{position:absolute;inset:0;filter:drop-shadow(0 0 3px var(--fire))}
+.risingFire{position:absolute;inset:0;filter:drop-shadow(0 0 5px var(--fire))}
+/* Keep rising embers visible independently of the WebGL canvas. */
+.flameAvatar::before,.flameAvatar::after{
+  content:"";position:absolute;z-index:1;bottom:29%;left:16%;width:3cqw;height:5cqw;
+  border-radius:80% 20% 70% 30%;background:var(--spark);opacity:0;
+  box-shadow:0 0 6px 2px var(--fire),9cqw -14cqw 0 -0.5cqw var(--medal),-5cqw 9cqw 0 -0.6cqw var(--fire);
+  animation:riseEmbers 1.45s ease-out infinite
+}
+.flameAvatar::after{left:82%;animation-duration:1.13s;animation-delay:-.7s;scale:-1 1}
+.place:nth-child(2) .flameAvatar::before{animation-delay:-.55s}
+.place:nth-child(3) .flameAvatar::before{animation-delay:-.95s}
+@keyframes riseEmbers{
+  0%{transform:translate(0,0) scale(.5);opacity:0}
+  20%{opacity:1}
+  45%{transform:translate(-6cqw,-31cqw) scale(1);opacity:.95}
+  100%{transform:translate(10cqw,-81cqw) scale(.3);opacity:0}
+}
 /* 8 by 8 frames captured from the WebGL flame, 20 frames per second. */
 .spriteFire{background-size:800% 800%;animation:flameColumn .4s steps(8) infinite,flameRow 3.2s steps(8) infinite}
 .place:nth-child(1) .spriteFire{background-image:url('/flame-1.webp')}
 .place:nth-child(2) .spriteFire{background-image:url('/flame-2.webp')}
 .place:nth-child(3) .spriteFire{background-image:url('/flame-3.webp')}
-.paused .spriteFire{animation-play-state:paused}
+.paused .spriteFire,.paused .flameAvatar::before,.paused .flameAvatar::after{animation-play-state:paused}
 @keyframes flameColumn{from{background-position-x:0}to{background-position-x:114.285714%}}
 @keyframes flameRow{from{background-position-y:0}to{background-position-y:114.285714%}}
 .place .infiniteElo svg{display:block;width:42px;color:var(--medal);filter:drop-shadow(0 0 5px var(--fire))}

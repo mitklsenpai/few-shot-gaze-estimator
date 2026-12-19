@@ -37,6 +37,34 @@
 <dialog id="settings"><h2>Hiệu chỉnh</h2><p id="details"></p><button id="exportCal">Tải file hiệu chỉnh</button><button id="forget">Xóa hiệu chỉnh</button><button id="importCal">Nhập file JSON</button><input id="calfile" type="file" accept=".json" hidden><form method="dialog"><button class="primary">Đóng</button></form></dialog>
 
 <div id="stage" hidden><div id="target"></div><span id="progress"></span><img id="stimulus" hidden alt="Ảnh quan sát"><canvas id="gaze" aria-hidden="true" hidden></canvas><span id="redTarget" class="redDot" hidden></span><button id="finish" hidden>Kết thúc và lưu</button></div>
+<dialog id="calChoice" class="preparation" aria-labelledby="choiceTitle">
+  <div class="prepHint"><kbd>Esc</kbd> Thoát</div>
+  <div class="prepBody">
+    <div id="savedDiagram" aria-hidden="true"></div>
+    <h2 id="choiceTitle">Đã có bản hiệu chỉnh</h2>
+    <p>Bạn muốn dùng bản đã lưu hay hiệu chỉnh lại?</p>
+    <div class="savedProfile"><strong id="savedPoints"></strong><span id="savedTime"></span></div>
+    <form method="dialog">
+      <button class="primary" id="useSaved" value="reuse" autofocus>Tiếp tục với bản đã lưu <span aria-hidden="true">→</span></button>
+      <button id="refit" value="redo"><i data-lucide="refresh-cw" aria-hidden="true"></i>Hiệu chỉnh lại</button>
+    </form>
+    <p class="prepNote">Nên hiệu chỉnh lại nếu bạn đã đổi tư thế, webcam hoặc màn hình.</p>
+  </div>
+</dialog>
+<dialog id="countdown" class="preparation" aria-labelledby="countTitle">
+  <div class="prepHint"><kbd>Esc</kbd> <span id="countAction"></span></div>
+  <div class="prepBody">
+    <h2 id="countTitle"></h2>
+    <div class="countRing" role="timer">
+      <svg viewBox="0 0 160 160" aria-hidden="true">
+        <circle cx="80" cy="80" r="77"/>
+        <circle id="countArc" cx="80" cy="80" r="77" pathLength="1" stroke-dasharray="1"/>
+      </svg>
+      <span id="countNumber"></span>
+    </div>
+    <p id="countGuide"></p>
+  </div>
+</dialog>
 <dialog id="paused" aria-labelledby="pauseTitle">
   <h2 id="pauseTitle">Phiên đang tạm dừng</h2>
   <p id="pauseInfo" role="status"></p>

@@ -51,14 +51,15 @@ void main() {
                       + 0.07 * snoise(flow, 42.0);
     // 2D Fire height gradient and spread, wrapped around the avatar base.
     float spread = abs(x) + 0.25 * max(y, 0.0);
-    float gradient = 1.03 - 1.34 * max(y, 0.0)
+    float surge = 0.09 * sin(t * 4.1) + 0.05 * sway;
+    float gradient = 1.10 - (1.24 - surge) * max(y, 0.0)
                      - 0.8 * smoothstep(0.20, 0.45, spread);
     float base = length(vec2(x, min(y, 0.0) * 1.25));
     float heat = gradient - noise;
     float edge = smoothstep(0.0, 0.075, heat);
     vec3 rgb = mix(u_fire.rgb, u_medal.rgb, smoothstep(0.12, 0.24, heat));
     rgb = mix(rgb, u_spark.rgb, smoothstep(0.34, 0.54, heat));
-    float alpha = edge * (1.0 - smoothstep(0.28, 0.37, base))
+    float alpha = edge * (1.0 - smoothstep(0.31, 0.40, base))
                        * (1.0 - smoothstep(0.89, 1.0, uv.y));
     fragColor = vec4(rgb * alpha, alpha);
 }`
