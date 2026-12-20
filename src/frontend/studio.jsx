@@ -300,6 +300,7 @@ function Settings() {
       </label>
       <Button size="lg" className="primary" id="go" aria-live="polite">
         <span className="goLabel" id="loadLabel"><Download />Nạp model</span>
+        <span className="goLabel" id="cameraLabel" hidden><Video />Bật webcam</span>
         <span className="goLabel" id="fullscreenLabel" hidden><Maximize />Bắt đầu toàn màn hình</span>
         <span className="goProgress">
           <span className="modelIcon" aria-hidden="true">

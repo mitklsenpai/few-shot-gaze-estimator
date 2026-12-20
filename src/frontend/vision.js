@@ -1,10 +1,14 @@
-let detector
+let detector,initializing
 const canvas=document.createElement('canvas')
 canvas.width=60
 canvas.height=36
 const ctx=canvas.getContext('2d',{willReadFrequently:true})
 export async function init(){
   if(detector)return
+  initializing??=createDetector().finally(()=>{initializing=null})
+  return initializing
+}
+async function createDetector(){
   const {FilesetResolver,FaceLandmarker}=await import('@mediapipe/tasks-vision')
   const files=await FilesetResolver.forVisionTasks('/wasm')
   detector=await FaceLandmarker.createFromOptions(files,{

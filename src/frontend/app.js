@@ -11,7 +11,7 @@ import {plot} from './plot.js'
 import {liveHeatmap} from './live-heatmap.js'
 import {irisCalibration,irisTracker,steadyFilter} from './iris-tracking.js'
 import {predictionChannel} from './prediction.js'
-import {localInference} from './local-inference.js'
+import {cachedInference,modelReady,releaseModel} from './local-inference.js'
 import {calibrate} from './calibration.js'
 import {adaptiveFilter,collect,predictSample,project} from './tracking.js'
 import {rankedIntervalMs,nextDot,positionDot,presentDots,evaluateTargets} from './targets.js'
@@ -118,6 +118,7 @@ let calibration,current,active,timer,measurement,predictEyes,engine
 if(API_URL)$('engineRow').hidden=false
 else $('engine').querySelector('[value="backend"]').remove()
 $('engine').onchange=()=>{
+  showCameraAction(false)
   $('engineHint').hidden=hybrid()
   status()
 }
@@ -493,7 +494,9 @@ $('endSession').onclick=finishObservation
 function showCameraAction(ready){
   delete $('go').dataset.phase
   $('go').removeAttribute('aria-label')
-  $('loadLabel').hidden=ready
+  const cached=hybrid()&&modelReady()
+  $('loadLabel').hidden=ready||cached
+  $('cameraLabel').hidden=ready||!cached
   $('fullscreenLabel').hidden=!ready
 }
 function stop(keepScreen=false){
@@ -531,7 +534,10 @@ window.addEventListener('keydown',e=>{
   e.preventDefault()
   if(!e.repeat)interrupt()
 })
-window.addEventListener('pagehide',stop)
+window.addEventListener('pagehide',event=>{
+  if(!event.persisted)releaseModel()
+  stop()
+})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&active)stop()})
 window.addEventListener('resize',()=>{
   status()
@@ -575,10 +581,10 @@ $('start').onclick=async()=>{
   $('start').disabled=true
   $('go').disabled=$('redo').hidden=true
   $('feedback').textContent=''
-  $('goMessage').textContent=choice==='backend'?'Đang kết nối máy chủ':'Đang tải model'
+  const cached=choice!=='backend'&&modelReady()
+  $('goMessage').textContent=choice==='backend'?'Đang kết nối máy chủ':cached?'Đang bật webcam':'Đang tải model'
   $('go').dataset.phase='loading'
-  // Keep one visible spinner cycle even when the model is cached.
-  const firstSpin=new Promise(resolve=>requestAnimationFrame(()=>setTimeout(resolve,800)))
+  const firstSpin=cached?null:pause(800)
   $('cancel').hidden=false
   try{
     const camera=initialCamera??openCamera()
@@ -587,7 +593,7 @@ $('start').onclick=async()=>{
     if(signal.aborted){stream.getTracks().forEach(t=>t.stop());return}
     video.srcObject=stream
     $('start').hidden=true
-    const [runtime]=await Promise.all([choice==='backend'?api('/health',signal):localInference('auto',signal),video.play(),init()])
+    const [runtime]=await Promise.all([choice==='backend'?api('/health',signal):cachedInference(signal),video.play(),init()])
     signal.throwIfAborted()
     if(choice==='backend'){
       if(runtime.model!==model)throw Error('Phiên bản model không tương thích.')
@@ -598,12 +604,14 @@ $('start').onclick=async()=>{
       predictEyes=runtime.predict
       engine={provider:runtime.provider,threads:runtime.threads,tracking:'iris'}
     }
-    await firstSpin
-    signal.throwIfAborted()
-    $('go').dataset.phase='success'
-    $('go').setAttribute('aria-label','Đã tải model')
-    await pause(850)
-    signal.throwIfAborted()
+    if(firstSpin){
+      await firstSpin
+      signal.throwIfAborted()
+      $('go').dataset.phase='success'
+      $('go').setAttribute('aria-label','Đã tải model')
+      await pause(850)
+      signal.throwIfAborted()
+    }
     showCameraAction(true)
     while(!signal.aborted&&$('stage').hidden){
       const ok=!!capture(video)
@@ -650,6 +658,27 @@ async function fit(signal){
   calibration=profiles[pointCount]
   status()
 }
+async function waitForRankedStart(signal){
+  const button=$('startRanked')
+  button.hidden=false
+  button.focus()
+  const listeners=new AbortController()
+  try{
+    await new Promise((resolve,reject)=>{
+      const options={signal:listeners.signal}
+      button.addEventListener('click',resolve,options)
+      window.addEventListener('keydown',event=>{
+        if(event.key==='Escape'||event.repeat||event.isComposing)return
+        event.preventDefault()
+        resolve()
+      },options)
+      signal.addEventListener('abort',()=>reject(signal.reason),options)
+    })
+  }finally{
+    listeners.abort()
+    button.hidden=true
+  }
+}
 async function warmupRanked(signal,measure,prime){
   const screen=$('warmup'),dot=$('redTarget'),bar=$('warmupProgress')
   const center={x:.5,y:.5}
@@ -675,10 +704,12 @@ async function warmupRanked(signal,measure,prime){
     const recent=frames.filter(frame=>frame.t>=ms-600)
     if(recent.length<5||ms-recent.at(-1).t>=180)
       throw Error('Chưa nhận diện mắt ổn định. Hãy nhìn thẳng vào webcam và thử lại.')
+    return offset+ms
   }
   $('target').hidden=true
   $('progress').textContent=''
   $('warmupHint').textContent='Nhìn theo chấm đỏ'
+  $('warmupDetail').textContent='Phần này không tính điểm'
   $('warmupStatus').textContent='Giữ đầu ổn định · Esc để thoát'
   bar.value=0
   positionDot(dot,center)
@@ -686,12 +717,20 @@ async function warmupRanked(signal,measure,prime){
   try{
     await phase(4000,false)
     $('warmupHint').textContent='Nhìn vào chấm giữa màn hình'
+    const filterOffset=await phase(1000,true)
+    bar.value=bar.max
+    dot.hidden=true
+    $('warmupHint').textContent='Đã ổn định'
+    $('warmupDetail').textContent='30 chấm trong 18 giây'
+    $('warmupStatus').textContent='Hoặc nhấn phím bất kỳ để bắt đầu · Esc để thoát'
+    await waitForRankedStart(signal)
+    signal.throwIfAborted()
+    dot.hidden=false
+    $('warmupHint').textContent='Nhìn vào chấm giữa màn hình'
     $('warmupStatus').textContent='Đang kết nối lượt thi…'
     const submit=await startRound(signal)
     signal.throwIfAborted()
-    $('warmupStatus').textContent='Sắp bắt đầu · 30 chấm trong 18 giây'
-    await phase(1000,true)
-    return {submit,origin}
+    return {submit,filterOffset}
   }finally{
     screen.hidden=dot.hidden=true
   }
@@ -761,8 +800,8 @@ async function run(redo,duration){
     $('target').hidden=true
     $('progress').textContent=''
     img.hidden=dynamic
-    // Keep filter time continuous while scoring and exports start at zero.
-    const offset=warmup?performance.now()-warmup.origin:0
+    // Freeze filter time during the start prompt and server handshake.
+    const offset=warmup?.filterOffset??0
     const submit=warmup?.submit
     let last=-1
     function render({t,features,epoch,info},start){
