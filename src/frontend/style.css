@@ -134,7 +134,7 @@ dialog>button,form button{width:100%}
 h1{font-size:24px}.preview,.setup{padding-inline:12px}.entry{gap:8px}.heading{flex-wrap:wrap;gap:10px}
 nav button{font-size:13px}.grid{gap:14px;margin-top:14px}h2{font-size:16px}}
 
-.redDot{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;border-radius:50%;background:#ff3045;box-shadow:0 0 18px #ff243e99;pointer-events:none}
+.redDot{position:absolute;transform:translate(-50%,-50%);width:33.6px;height:33.6px;border-radius:50%;background:#ff3045;box-shadow:0 0 18px #ff243e99;pointer-events:none}
 #stage.tracking{background:#0a111c}
 #stage:has(#warmup:not([hidden])){background:#0a111c}
 #warmup{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:9vh 12px;text-align:center;color:var(--gray)}

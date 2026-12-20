@@ -35,7 +35,7 @@ export async function encodeReplay(session,signal,progress){
       ctx.shadowColor='#ff243e'
       ctx.fillStyle='#ff3045'
       ctx.beginPath()
-      ctx.arc(target.x*w,target.y*h,14*scale,0,Math.PI*2)
+      ctx.arc(target.x*w,target.y*h,16.8*scale,0,Math.PI*2)
       ctx.fill()
       ctx.shadowBlur=0
       ctx.strokeStyle='#fff'
