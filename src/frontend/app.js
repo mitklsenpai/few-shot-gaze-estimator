@@ -658,53 +658,62 @@ async function fit(signal){
   calibration=profiles[pointCount]
   status()
 }
-async function waitForRankedStart(signal){
+async function waitForRankedStart(continuePractice){
   const button=$('startRanked')
   button.hidden=false
   button.focus()
   const listeners=new AbortController()
   try{
-    await new Promise((resolve,reject)=>{
-      const options={signal:listeners.signal}
-      button.addEventListener('click',resolve,options)
-      window.addEventListener('keydown',event=>{
-        if(event.key==='Escape'||event.repeat||event.isComposing)return
-        event.preventDefault()
-        resolve()
-      },options)
-      signal.addEventListener('abort',()=>reject(signal.reason),options)
-    })
+    const options={signal:listeners.signal}
+    let clock,started=false
+    function start(){
+      started=true
+      clock.done=true
+    }
+    button.addEventListener('click',start,options)
+    window.addEventListener('keydown',event=>{
+      if(event.key==='Escape'||event.repeat||event.isComposing)return
+      event.preventDefault()
+      start()
+    },options)
+    // Drain frames in short batches so waiting never builds an unbounded recording.
+    while(!started){
+      clock=createClock(1000)
+      await continuePractice(1000,clock)
+    }
   }finally{
     listeners.abort()
     button.hidden=true
   }
 }
-async function warmupRanked(signal,measure,prime){
+async function warmupRanked(signal,measure,prime,render){
   const screen=$('warmup'),dot=$('redTarget'),bar=$('warmupProgress')
   const center={x:.5,y:.5}
-  const steps=[center,{x:.36,y:.45},{x:.5,y:.54},{x:.64,y:.45},center]
+  const footer=screen.querySelector('.warmupFooter')
+  let nextAt=0,point=center
+  function moveDot(t){
+    if(t<nextAt)return
+    nextAt=t+rankedIntervalMs
+    const top=screen.firstElementChild.getBoundingClientRect().bottom
+    const bottom=footer.getBoundingClientRect().top
+    const height=Math.max(1,bottom-top)
+    point=nextDot(point,rankedIntervalMs,{width:innerWidth,height})
+    positionDot(dot,{x:point.x,y:(top+point.y*height)/innerHeight})
+  }
   const origin=performance.now()
-  async function phase(ms,final){
-    const clock=createClock(ms)
+  async function phase(ms,clock=createClock(ms)){
     const offset=performance.now()-origin
-    let step=-1
     const frames=await collect({video,signal,clock,ms,local:engine.provider!=='backend',
+      onFrame:(frame,start)=>render(frame,start,offset),
       sample(info,t){
-        const i=final?0:Math.min(steps.length-1,Math.floor(t/800))
-        if(i!==step){
-          step=i
-          positionDot(dot,steps[i])
-        }
-        bar.value=(final?4:0)+t/1000
+        moveDot(offset+t)
+        bar.value=Math.min(bar.max,(offset+t)/1000)
         return measure(info,offset+t,0)
       }})
     signal.throwIfAborted()
     // Use actual camera observations only. The cue never enters the filter.
     for(const {t,features} of frames)prime(offset+t,features)
-    const recent=frames.filter(frame=>frame.t>=ms-600)
-    if(recent.length<5||ms-recent.at(-1).t>=180)
-      throw Error('Chưa nhận diện mắt ổn định. Hãy nhìn thẳng vào webcam và thử lại.')
-    return offset+ms
+    return frames
   }
   $('target').hidden=true
   $('progress').textContent=''
@@ -715,17 +724,20 @@ async function warmupRanked(signal,measure,prime){
   positionDot(dot,center)
   screen.hidden=dot.hidden=false
   try{
-    await phase(4000,false)
-    $('warmupHint').textContent='Nhìn vào chấm giữa màn hình'
-    const filterOffset=await phase(1000,true)
+    const ms=bar.max*1000
+    const frames=await phase(ms)
+    const recent=frames.filter(frame=>frame.t>=ms-600)
+    if(recent.length<5||ms-recent.at(-1).t>=180)
+      throw Error('Chưa nhận diện mắt ổn định. Hãy nhìn thẳng vào webcam và thử lại.')
     bar.value=bar.max
-    dot.hidden=true
     $('warmupHint').textContent='Đã ổn định'
     $('warmupDetail').textContent='30 chấm trong 18 giây'
     $('warmupStatus').textContent='Hoặc nhấn phím bất kỳ để bắt đầu · Esc để thoát'
-    await waitForRankedStart(signal)
+    await waitForRankedStart(phase)
     signal.throwIfAborted()
-    dot.hidden=false
+    const filterOffset=performance.now()-origin
+    heatOverlay.clear()
+    positionDot(dot,center)
     $('warmupHint').textContent='Nhìn vào chấm giữa màn hình'
     $('warmupStatus').textContent='Đang kết nối lượt thi…'
     const submit=await startRound(signal)
@@ -782,13 +794,17 @@ async function run(redo,duration){
     const filter=makeFilter(measurement)
     const track=fast?irisTracker(calibration,predictEyes,diagnostics,signal):null
     const measure=fast?(info,t,epoch)=>track(capture(video,info,track.needsPixels(t,epoch)),t,epoch,info):sample
+    let lastLive=-1
+    function render({t,features,epoch,info},start,offset){
+      const time=offset+t
+      if(time<=lastLive||!$('live').checked)return
+      lastLive=time
+      const position=liveFilter(time,locate(features),epoch)
+      heatOverlay.add(position,painted=>{info.paintMs=painted-start},time)
+    }
     let warmup
     if(ranked){
-      warmup=await warmupRanked(signal,measure,(t,features)=>{
-        const point=locate(features)
-        liveFilter(t,point)
-        filter(t,point)
-      })
+      warmup=await warmupRanked(signal,measure,(t,features)=>filter(t,locate(features)),render)
       track?.resetStats()
     }else{
       $('target').style.left=$('target').style.top='50%'
@@ -800,16 +816,9 @@ async function run(redo,duration){
     $('target').hidden=true
     $('progress').textContent=''
     img.hidden=dynamic
-    // Freeze filter time during the start prompt and server handshake.
+    // Freeze filter time during the server handshake.
     const offset=warmup?.filterOffset??0
     const submit=warmup?.submit
-    let last=-1
-    function render({t,features,epoch,info},start){
-      if(t<=last||!$('live').checked)return
-      last=t
-      const position=liveFilter(offset+t,locate(features),epoch)
-      heatOverlay.add(position,painted=>{info.paintMs=painted-start},t)
-    }
     const targets=[],missing=[]
     const ms=duration?duration*1000:Infinity
     // A pause interrupts a continuous fixation even though session time stops.
@@ -821,7 +830,7 @@ async function run(redo,duration){
       $('finish').onclick=finishObservation
     }
     const frames=await collect({video,signal,ms,sample:(info,t)=>measure(info,offset+t,clock.epoch),
-      onFrame:render,clock,diagnostics,local:engine.provider!=='backend'})
+      onFrame:(frame,start)=>render(frame,start,offset),clock,diagnostics,local:engine.provider!=='backend'})
     endDots?.()
     const seconds=clock.elapsed()/1000
     // HTTP fallback can resolve out of order. Replay in capture order for scoring.
