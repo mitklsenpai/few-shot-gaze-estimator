@@ -16,7 +16,7 @@ export async function plot(canvas,session,heat){
     const iw=image.width*ratio,ih=image.height*ratio
     ctx.drawImage(image,(w-iw)/2,(h-ih)/2,iw,ih)
   }
-  const points=session.samples.map(([t,x,y])=>[x*w,y*h])
+  const points=session.samples.map(([,x,y])=>[x*w,y*h])
   if(heat&&points.length){
     const layer=document.createElement('canvas')
     sessionHeat(layer,w,h,session.samples)

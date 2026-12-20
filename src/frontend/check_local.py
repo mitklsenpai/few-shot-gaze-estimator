@@ -169,14 +169,19 @@ def check(browser, base, expected, count, deny_gpu=False):
     page.close()
 
 
+def camera_fixture(temp):
+    video=Path(temp)/'test.y4m'
+    # Constant texture makes the real crop and normalization repeatable.
+    pixels=bytes(range(16,216))*288 + bytes([128])*28800
+    video.write_bytes(b'YUV4MPEG2 W320 H180 F30:1 Ip A1:1 C420jpeg\n'+(b'FRAME\n'+pixels)*30)
+    return video
+
+
 if __name__=='__main__':
     with TemporaryDirectory() as temp, static_server(0) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever,daemon=True).start()
         base=f'http://127.0.0.1:{server.server_port}'
-        video=Path(temp)/'test.y4m'
-        # Constant texture makes the real crop and normalization repeatable.
-        pixels=bytes(range(16,216))*288 + bytes([128])*28800
-        video.write_bytes(b'YUV4MPEG2 W320 H180 F30:1 Ip A1:1 C420jpeg\n'+(b'FRAME\n'+pixels)*30)
+        video=camera_fixture(temp)
         browser=pw.chromium.launch(channel='chromium',args=['--enable-gpu','--use-fake-ui-for-media-stream',
             '--use-fake-device-for-media-stream','--use-file-for-fake-video-capture='+str(video)])
         try:

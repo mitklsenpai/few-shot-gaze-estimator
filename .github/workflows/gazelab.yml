@@ -1,0 +1,112 @@
+name: GazeLab CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: Lint, unit tests and Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            src/frontend/package-lock.json
+            src/leaderboard/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: tests/requirements-ci.txt
+      - name: Install dependencies
+        run: |
+          npm ci --prefix src/frontend
+          npm ci --prefix src/leaderboard
+          python -m pip install -r tests/requirements-ci.txt
+      - name: Lint frontend and ranking Worker
+        run: |
+          npm run lint --prefix src/frontend
+          src/frontend/node_modules/.bin/oxlint --deny-warnings src/leaderboard/*.mjs
+      - name: Unit tests
+        run: |
+          npm test --prefix src/frontend
+          npm test --prefix src/leaderboard
+          python -m pytest -q tests/test_leaderboard.py
+      - name: Fetch public model and build static frontend with SHA-256 verification
+        run: |
+          curl -fsSL --retry 3 https://gaze-lab-mvp.vercel.app/p06-1658bfd7e46d546c.onnx -o src/api/p06.onnx
+          npm run build:static --prefix src/frontend
+      - name: Playwright smoke test
+        run: |
+          python -m playwright install --with-deps chromium
+          python src/frontend/check_smoke.py
+      - name: Package tested files for Vercel
+        run: python src/deploy/package_vercel.py
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: gazelab-production
+          path: src/frontend/.vercel/output/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    name: Vercel production
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: gazelab-vercel-production
+    environment:
+      name: production
+      url: https://gaze-lab-mvp.vercel.app
+    steps:
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: actions/download-artifact@v5
+        with:
+          name: gazelab-production
+          path: .vercel/output
+      - name: Check leaderboard availability
+        run: |
+          curl -fsS --retry 3 https://gazelab-ranking.few-shot-gaze-estimator.workers.dev/leaderboard |
+            jq -e '.players | type == "array"'
+      - name: Skip superseded revisions
+        id: revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$head" == "$GITHUB_SHA" ]]; then echo "current=true" >> "$GITHUB_OUTPUT"; fi
+      - name: Deploy tested build
+        if: steps.revision.outputs.current == 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          : "${VERCEL_TOKEN:?Missing VERCEL_TOKEN}" "${VERCEL_ORG_ID:?Missing VERCEL_ORG_ID}" "${VERCEL_PROJECT_ID:?Missing VERCEL_PROJECT_ID}"
+          npx --yes vercel@69.6.0 deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"
+      - name: Verify production assets and cross-origin isolation
+        if: steps.revision.outputs.current == 'true'
+        run: |
+          for file in index.html app.js app.css; do
+            curl -fsS --retry 3 -D headers.txt "https://gaze-lab-mvp.vercel.app/${file/index.html/}" -o live
+            cmp ".vercel/output/static/$file" live
+            grep -qi '^cross-origin-opener-policy: same-origin' headers.txt
+            grep -qi '^cross-origin-embedder-policy: require-corp' headers.txt
+          done

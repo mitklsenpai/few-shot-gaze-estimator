@@ -166,6 +166,42 @@ node -e "process.stdout.write(require('crypto').randomBytes(32).toString('hex'))
 
 Từ thư mục gốc, chạy `./src/deploy/frontend.ps1 -Board https://gazelab-ranking.few-shot-gaze-estimator.workers.dev` với URL đã triển khai. Script kiểm tra API trước khi phát hành Vercel. Mặc định model chạy trên trình duyệt. Tùy chọn `-WithBackend` chỉ dành cho benchmark suy luận.
 
+### CI/CD cho frontend trên GitHub Actions
+
+[Workflow GazeLab](../.github/workflows/gazelab.yml) chạy trên pull request, khi push lên `main` và khi chọn **Run workflow**. CI dùng Node.js 24 và Python 3.12 để kiểm tra lint, unit test frontend, Worker D1 và API bảng xếp hạng. Playwright chạy Chromium với webcam giả và mốc mắt mô phỏng, kiểm tra chuyển chế độ xếp hạng, tắt webcam và dùng lại worker ONNX. Bài kiểm tra này không gửi điểm lên bảng xếp hạng thật.
+
+Chỉ push lên `main` mới kích hoạt CD sau khi CI thành công. Lệnh chạy thủ công chỉ kiểm tra và đóng gói. Job deploy kiểm tra bảng xếp hạng, bỏ qua commit đã cũ, dùng `vercel deploy --prebuilt --prod` để phát hành đúng bản tĩnh đã kiểm thử và đối chiếu HTML, JS, CSS cùng các header cách ly nguồn trên tên miền production. Nếu kiểm tra sau deploy thất bại, bản vừa phát hành vẫn có thể đang phục vụ người dùng. Worker và API không được triển khai trong workflow này.
+
+#### Thiết lập một lần
+
+Trong GitHub, mở **Settings → Environments → production** và thêm ba environment secret. Có thể dùng [repository secrets](https://github.com/mitklsenpai/few-shot-gaze-estimator/settings/secrets/actions) nếu chưa dùng environment secrets.
+
+| Secret | Nguồn |
+| --- | --- |
+| `VERCEL_TOKEN` | [Tạo token Vercel](https://vercel.com/account/tokens) cho nhóm sở hữu dự án `gaze-lab-mvp` |
+| `VERCEL_ORG_ID` | Trường `orgId` trong `src/frontend/.vercel/project.json` sau khi liên kết dự án |
+| `VERCEL_PROJECT_ID` | Trường `projectId` trong cùng tệp |
+
+Giữ token ngoài Git. Nếu đã bật Vercel Git Integration cho dự án, [tắt tự deploy nhánh main từ Vercel](https://vercel.com/docs/git/external-pipelines) để tránh phát hành hai lần hoặc trước khi CI hoàn tất.
+
+#### Chạy kiểm tra cục bộ từ thư mục gốc
+
+Chuẩn bị model như mục **Chạy model trên máy người dùng, không cần API**. CI cũng tải model từ tên miền production và kiểm tra SHA-256 trong `build.js`. Khi tên miền không phục vụ được tệp này, bước build sẽ dừng.
+
+```powershell
+npm.cmd ci --prefix src/frontend
+npm.cmd ci --prefix src/leaderboard
+python -m pip install -r tests/requirements-ci.txt
+python -m playwright install chromium
+npm.cmd run lint --prefix src/frontend
+src/frontend/node_modules/.bin/oxlint.cmd --deny-warnings src/leaderboard/worker.mjs src/leaderboard/worker.test.mjs
+npm.cmd test --prefix src/frontend
+npm.cmd test --prefix src/leaderboard
+python -m pytest -q tests/test_leaderboard.py
+npm.cmd run build:static --prefix src/frontend
+python src/frontend/check_smoke.py
+```
+
 ### Dịch vụ suy luận tùy chọn cho benchmark
 
 Hai dịch vụ systemd user đã bật tự khởi động, sử dụng tài khoản systemd user có linger. Backend nằm ở ~/gaze-mvp. Biến ORIGINS trong origins.env chứa https://gaze-lab-mvp.vercel.app. Chỉ cập nhật model khi đã xuất và đối chiếu ONNX thành công.

@@ -1,6 +1,6 @@
 export const FilesetResolver={forVisionTasks:async()=>({})}
 export const FaceLandmarker={createFromOptions:async()=>({
-  detectForVideo(video){
+  detectForVideo(){
     const red=document.querySelector('#redTarget')
     const target=red.hidden?document.querySelector('#target'):red
     const x=(parseFloat(target.style.left)||50)/100

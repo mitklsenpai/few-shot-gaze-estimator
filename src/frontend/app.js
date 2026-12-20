@@ -938,7 +938,7 @@ $('replay').onclick=async()=>{
       if(signal.aborted)return
       movieBlob=blob
       $('movie').src=URL.createObjectURL(blob)
-    }catch(error){
+    }catch{
       if(!signal.aborted&&$('plot').hidden)$('legend').textContent='Không thể tạo video. Hãy mở phiên bằng Chrome hoặc Edge có hỗ trợ WebCodecs.'
       return
     }finally{

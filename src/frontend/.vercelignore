@@ -5,6 +5,7 @@ dist-static
 check.py
 board-url.txt
 check_local.py
+check_smoke.py
 test_landmarks.js
 __pycache__
 !p06.onnx

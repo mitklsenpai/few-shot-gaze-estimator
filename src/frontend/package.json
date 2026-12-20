@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "lint": "oxlint --deny-warnings --ignore-pattern node_modules --ignore-pattern dist --ignore-pattern dist-static .",
+    "test": "node --test",
     "build": "node build.js && tailwindcss -i theme.css -o dist/theme.css --minify",
     "build:static": "node build.js --static && tailwindcss -i theme.css -o dist-static/theme.css --minify"
   },
@@ -25,6 +27,7 @@
   "devDependencies": {
     "@tailwindcss/cli": "^4.3.5",
     "esbuild": "^0.28.2",
+    "oxlint": "1.98.0",
     "tailwindcss": "^4.3.5"
   }
 }
