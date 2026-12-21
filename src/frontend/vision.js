@@ -54,13 +54,14 @@ function crop(video,points,[a,b,top,bottom,iris],info,needPixels){
   return {...position,pixels:gray.map(p=>Math.round(255*(hist[p]-min)/(2160-min)))}
 }
 
-export function capture(video,info={},needPixels=true){
+export function capture(video,info={},needPixels=true,frameTime,observeFace){
   if(video.readyState<2){info.reason='video_unavailable';return}
   const start=performance.now()
-  const face=detector.detectForVideo(video,start).faceLandmarks[0]
+  const face=detector.detectForVideo(video,frameTime??start).faceLandmarks[0]
   const detected=performance.now()
   info.detectMs=detected-start
   if(!face){info.reason='no_face';return}
+  observeFace?.(face,video.videoWidth,video.videoHeight)
   const points=face.map(p=>[p.x*video.videoWidth,p.y*video.videoHeight])
   const left=crop(video,points,[362,263,386,374,473],info,needPixels)
   const right=left&&crop(video,points,[33,133,159,145,468],info,needPixels)

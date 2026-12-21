@@ -8,8 +8,11 @@ import {setupRanking,syncBoard,startRound,showAward} from './ranking.js'
 import {storage,download} from './store.js'
 import {init,capture} from './vision.js'
 import {plot} from './plot.js'
-import {liveHeatmap} from './live-heatmap.js'
-import {irisCalibration,irisTracker,steadyFilter} from './iris-tracking.js'
+import {liveHeatmap,liveWindow} from './live-heatmap.js'
+import {faceSlope,headCompensation} from './head-pose.js'
+import {fixation} from './fixation.js'
+import {alignLivePoint,irisCalibration,irisTracker,steadyFilter,pursuitFilter} from './iris-tracking.js'
+import {measureCenter} from './live-center.js'
 import {predictionChannel} from './prediction.js'
 import {cachedInference,modelReady,releaseModel} from './local-inference.js'
 import {calibrate} from './calibration.js'
@@ -112,7 +115,7 @@ const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms))
 const viewport=()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio})
 const matches=v=>v.width===innerWidth&&v.height===innerHeight&&v.dpr===devicePixelRatio
 const model='p06-eye-v1'
-const heatOverlay=liveHeatmap($('gaze'))
+const heatOverlay=liveHeatmap($('gaze'),{...liveWindow,spatial:true})
 const hybrid=()=>$('engine').value==='iris'
 let calibration,current,active,timer,measurement,predictEyes,engine
 if(API_URL)$('engineRow').hidden=false
@@ -788,19 +791,36 @@ async function run(redo,duration){
     const samples=[],rawSamples=[]
     const fast=engine.tracking==='iris'
     const diagnostics={skippedBusy:0,losses:[],timings:[],filter:fast?'steady-v1':'adaptive-v1',engine}
-    const makeFilter=fast?steadyFilter:adaptiveFilter
+    diagnostics.liveFilter=fast?'pursuit-v2':'adaptive-v1'
+    diagnostics.liveHeatmap='spatial-300'
+    let shiftX=0,correct,stable
+    const poses=new WeakMap()
+    if(fast&&$('live').checked){
+      $('target').style.left=$('target').style.top='50%'
+      $('progress').textContent='Nhìn vào tâm chấm trong 3 giây để căn vùng nhìn'
+      const {shift,cue}=await measureCenter(video,signal,calibration,predictEyes,true)
+      shiftX=shift
+      correct=headCompensation(cue,calibration)
+      if(correct){
+        stable=fixation(measurement,cue)
+        diagnostics.liveFilter='fixed-x-fixation-trail'
+      }
+      diagnostics.liveShiftX=shiftX
+    }
     const locate=features=>fast?features:project(features,calibration)
-    const liveFilter=makeFilter(measurement)
-    const filter=makeFilter(measurement)
+    const liveFilter=stable??(fast?pursuitFilter(measurement):adaptiveFilter(measurement))
+    const filter=fast?steadyFilter(measurement):adaptiveFilter(measurement)
     const track=fast?irisTracker(calibration,predictEyes,diagnostics,signal):null
-    const measure=fast?(info,t,epoch)=>track(capture(video,info,track.needsPixels(t,epoch)),t,epoch,info):sample
+    const measure=fast?(info,t,epoch)=>track(capture(video,info,track.needsPixels(t,epoch),undefined,
+      correct?(...args)=>poses.set(info,faceSlope(...args)):undefined),t,epoch,info):sample
     let lastLive=-1
     function render({t,features,epoch,info},start,offset){
       const time=offset+t
       if(time<=lastLive||!$('live').checked)return
       lastLive=time
-      const position=liveFilter(time,locate(features),epoch)
-      heatOverlay.add(position,painted=>{info.paintMs=painted-start},time)
+      const point=locate(features)
+      const position=liveFilter(time,correct?[correct(time,point,poses.get(info))[0],point[1]]:point,epoch)
+      heatOverlay.add(alignLivePoint(position,shiftX),painted=>{info.paintMs=painted-start},time)
     }
     let warmup
     if(ranked){

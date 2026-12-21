@@ -1,9 +1,66 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {gaussianField,rollingHeat} from './live-heatmap.js'
+import {gaussianField,rollingHeat,liveWindow} from './live-heatmap.js'
 
 const w=321,h=181,index=(x,y=90)=>y*w+x
 const center=index(160)
+
+test('live heat clears by the next ranked cue while replay keeps its full history',()=>{
+  const live=rollingHeat(w,h,liveWindow),replay=rollingHeat(w,h)
+  for(const heat of [live,replay])heat.add([.5,.5],0)
+  assert.ok(live.render(299))
+  assert.equal(live.render(300),false)
+  assert.ok(replay.render(1199))
+  assert.equal(replay.render(1200),false)
+})
+
+test('only confirmed jumps retire old live heat and replay always retains both regions',()=>{
+  for(const confirmed of [true,false]){
+    const live=rollingHeat(w,h,liveWindow),replay=rollingHeat(w,h)
+    for(const heat of [live,replay]){
+      heat.add([.25,.5],0)
+      heat.add([.75,.5],40)
+      heat.render(40)
+      assert.ok(heat.data[index(80)]>0)
+      heat.add([confirmed?.76:.25,.5],80)
+      heat.render(80)
+      assert.equal(heat.data[index(80)]===0,confirmed&&heat===live)
+      assert.ok(heat.data[index(240)]>0)
+    }
+  }
+})
+
+test('live gaze follows a slow sweep sooner at different capture rates',()=>{
+  for(const fps of [15,30,60]){
+    function lagPx(profile){
+      const heat=rollingHeat(w,h,profile)
+      for(let i=0;i<=2*fps;i++)heat.add([.25+.25*i/fps,.5],1000*i/fps)
+      const rgba=new Uint8ClampedArray(w*h*4)
+      heat.render(2000,rgba)
+      let total=0,x=0
+      for(let i=0;i<w*h;i++){
+        total+=rgba[i*4+3]
+        x+=(i%w)*rgba[i*4+3]
+      }
+      return .75*(w-1)-x/total
+    }
+    assert.ok(lagPx(liveWindow)<.6*lagPx())
+  }
+})
+
+test('reacquisition never counts a missing interval as dwell and recovery ends',()=>{
+  const heat=rollingHeat(w,h,liveWindow)
+  heat.add([.5,.5],0)
+  heat.add([.5,.5],320)
+  heat.render(400)
+  assert.ok(heat.data[center]<=96)
+  assert.ok(heat.render(960))
+  for(let t=1000;t<=4400;t+=50)heat.add([.5,.5],t)
+  const rgba=new Uint8ClampedArray(w*h*4)
+  heat.render(4400,rgba)
+  assert.ok(rgba[4*center]>235&&rgba[4*center+1]<42)
+  assert.equal(heat.render(5000),false)
+})
 
 test('the kernel is a Gaussian, radial and additive, including at edges',()=>{
   const field=gaussianField(w,h)

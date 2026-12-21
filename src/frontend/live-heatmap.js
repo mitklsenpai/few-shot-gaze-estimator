@@ -2,11 +2,8 @@
 // https://app.gazerecorder.com/Study/heatmapLive.js?v=1.2
 // Accumulate a Gaussian for each observation before applying any color.
 export const hotMs=1000
-const lifetime=1200
-// Normalize by the integral of the decay curve over one second. A fixed
-// number of frames would cool the same fixation too early on fast cameras.
-const decay=age=>Math.max(0,1-(age/lifetime)**2)
-const hotMass=hotMs*(1-(hotMs/lifetime)**2/3)
+export const replayWindow={lifetime:1200,hotMs}
+export const liveWindow={lifetime:300,hotMs:250,recover:1400,jump:.12}
 const palette=new Uint8ClampedArray(256*4)
 const stops=[[0,0,70,255,0],[.12,0,94,255,88],[.28,0,172,255,139],
   [.48,0,239,126,173],[.66,180,255,0,196],[.78,255,225,0,212],
@@ -61,39 +58,65 @@ function mass(prev,t,x,y,w,h){
   return dt
 }
 
-export function rollingHeat(width,height){
+export function rollingHeat(width,height,{lifetime,hotMs,recover=0,jump=0,spatial=false}=replayWindow){
+  // Normalize by the integral of the decay curve rather than counting frames.
+  const hotMass=hotMs*(1-(hotMs/lifetime)**2/3)
   const field=gaussianField(width,height)
   const samples=[]
-  let previous
+  const jumpDistance=jump*Math.hypot(width,height)
+  const spread=2*Math.max(3,Math.min(17,width*.023))
+  const distance=(a,b)=>Math.hypot((a.x-b.x)*width,(a.y-b.y)*height)
+  let previous,recentLoss=-Infinity
+  function windowAt(now){
+    if(!recover)return lifetime
+    // After a tracking gap use the longer window, then taper back over
+    // the same interval. Abruptly dropping half the trail shifts its center.
+    const blend=Math.min(1,Math.max(0,2-(now-recentLoss)/recover))
+    return lifetime+(replayWindow.lifetime-lifetime)*blend
+  }
   function add([x,y],t,now=t){
-    const weight=mass(previous,t,x,y,width,height)
+    const cutoff=now-windowAt(now)
+    while(samples.length&&samples[0].now<=cutoff)samples.shift()
+    const gap=recover&&previous&&t-previous[0]>180
+    if(gap)recentLoss=now
+    // Missing time isn't a fixation at the first position after a blink.
+    const weight=mass(gap?null:previous,t,x,y,width,height)
     if(!weight)return
+    const current={x,y,now,weight}
+    // Retire the old trail only when a second sample confirms a distant
+    // landing. Keep both observations at the new fixation.
+    if(jump&&!gap&&samples.length>=2){
+      const before=samples.at(-2),landing=samples.at(-1)
+      const step=distance(before,landing)
+      if(step>jumpDistance&&distance(landing,current)<step/2)samples.splice(0,samples.length-1)
+    }
     previous=[t,x,y]
-    samples.push({x,y,now,weight})
-    while(samples.length&&now-samples[0].now>=lifetime)samples.shift()
+    samples.push(current)
   }
   function render(now,rgba){
-    while(samples.length&&now-samples[0].now>=lifetime)samples.shift()
+    const windowMs=windowAt(now)
+    while(samples.length&&now-samples[0].now>=windowMs)samples.shift()
     field.data.fill(0)
     if(!samples.length){previous=null;return false}
     for(const s of samples){
       const age=Math.max(0,now-s.now)
       // Soften the entrance of new heat without moving earlier samples.
       const fadeIn=1-.55*Math.exp(-age/19)
-      field.stamp(s.x,s.y,s.weight*decay(age)*fadeIn)
+      const proximity=spatial?1/(1+(distance(s,samples.at(-1))/spread)**2):1
+      field.stamp(s.x,s.y,s.weight*Math.max(0,1-(age/windowMs)**2)*fadeIn*proximity)
     }
-    if(rgba)field.colorize(rgba,hotMass)
+    if(rgba)field.colorize(rgba,hotMass*(windowMs/lifetime))
     return true
   }
   return {add,render,data:field.data}
 }
 
-export function heatLayer(canvas,w,h){
+export function heatLayer(canvas,w,h,profile=replayWindow){
   canvas.width=Math.ceil(w/4)
   canvas.height=Math.ceil(h/4)
   const ctx=canvas.getContext('2d')
   const pixels=ctx.createImageData(canvas.width,canvas.height)
-  const heat=rollingHeat(canvas.width,canvas.height)
+  const heat=rollingHeat(canvas.width,canvas.height,profile)
   return {add:heat.add,draw(now){
     if(!heat.render(now,pixels.data))return false
     ctx.putImageData(pixels,0,0)
@@ -115,7 +138,7 @@ export function sessionHeat(canvas,w,h,samples){
   ctx.putImageData(pixels,0,0)
 }
 
-export function liveHeatmap(canvas){
+export function liveHeatmap(canvas,profile=liveWindow){
   let frame=0,layer
   const callbacks=[]
   function clear(){
@@ -136,7 +159,7 @@ export function liveHeatmap(canvas){
   }
   function add(point,callback,t=performance.now()){
     if(!layer){
-      layer=heatLayer(canvas,innerWidth,innerHeight)
+      layer=heatLayer(canvas,innerWidth,innerHeight,profile)
       frame=requestAnimationFrame(paint)
     }
     layer.add(point,t,performance.now())
