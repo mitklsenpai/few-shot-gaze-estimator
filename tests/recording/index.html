@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GazeLab · Ghi benchmark</title>
+<style>
+  *{box-sizing:border-box}
+  [hidden]{display:none!important}
+  body{margin:0;background:#11121d;color:#f5f5fd;font:17px/1.6 "Segoe UI",sans-serif}
+  main{width:min(890px,92vw);margin:8vh auto}
+  header,footer{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+  header{color:#b9abff;font-weight:600;letter-spacing:.08em;border-bottom:1px solid #39394d;padding-bottom:16px}
+  small{color:#b1b1c6;font-size:14px;letter-spacing:0}
+  h1{font-size:clamp(28px,4vw,46px);line-height:1.2;letter-spacing:-.03em;margin:30px 0 12px}
+  p{color:#cecede;margin:0 0 20px}
+  figure{margin:0;display:grid;place-items:center;position:relative;aspect-ratio:3.6;background:#1c1d2c;border-radius:20px;overflow:hidden}
+  svg{width:94%}
+  video{position:absolute;inset:0;width:100%;height:100%;transform:scaleX(-1)}
+  footer{margin:22px 0}
+  button{padding:14px 26px;border:none;border-radius:12px;background:#b9abff;font:600 17px "Segoe UI",sans-serif;color:#19142f;cursor:pointer}
+  button:disabled{opacity:.55;cursor:progress}
+  #reset{background:transparent;color:#c7bdff;border:1px solid #535275}
+  footer{margin-bottom:12px}
+  #summary{color:#8ae8c3}
+  #status{flex:1;min-width:230px;overflow-wrap:anywhere}
+  #stage{position:fixed;inset:0;background:#0a111c;cursor:none}
+  canvas{position:absolute;inset:0;width:100%;height:100%}
+  #redTarget{position:absolute;transform:translate(-50%,-50%);width:33.6px;height:33.6px;border-radius:50%;background:#ff3045;box-shadow:0 0 18px #ff243e99;outline:2px solid white}
+  #hint{position:absolute;bottom:1%;width:100%;text-align:center;color:#bbbcd1;font-size:14px}
+  progress{position:absolute;top:0;width:100%;height:4px;accent-color:#b9abff}
+</style>
+<main>
+  <header>GAZELAB / REPLAY <small>Chỉ lưu trên máy này · Không tính điểm</small></header>
+  <h1>Ghi một lượt nhìn</h1>
+  <p>Hiệu chỉnh 9 điểm, sau đó bấm ghi. Giữ đầu yên, nhìn tâm chấm đỏ trong 3 giây rồi dõi theo chấm trong 42 giây.</p>
+  <figure>
+    <svg viewBox="0 0 780 175" fill="none" aria-hidden="true">
+      <g stroke="#39394d"><path d="M0 88H780M110 0V175M390 0V175M670 0V175"/></g>
+      <path d="M30 88H205C290 88 293 18 365 38S459 152 536 120L665 50" stroke="#b9abff" stroke-width="3" stroke-dasharray="5 8"/>
+      <g fill="#b9abff"><circle cx="110" cy="88" r="6"/><circle cx="340" cy="35" r="7"/><circle cx="536" cy="120" r="8"/></g>
+      <circle cx="665" cy="50" r="26" fill="#ff3045" opacity=".14"/><circle cx="665" cy="50" r="14" fill="#ff3045" stroke="white" stroke-width="2"/>
+    </svg>
+    <video muted playsinline hidden></video>
+  </figure>
+  <footer><div id="status" role="status">Đang kiểm tra hiệu chỉnh…</div>
+    <button id="reset" hidden>Hiệu chỉnh lại</button><button id="go" disabled>Bật webcam</button></footer>
+  <div id="summary" role="status"></div>
+  <small>Video có hình khuôn mặt, không có âm thanh. Camera chỉ ghi khi bạn bấm ghi. Nhấn Esc để hủy. Những lần kiểm thử sau dùng lại bản ghi và hiệu chỉnh này.</small>
+</main>
+<div id="stage" hidden>
+  <progress max="45000" value="0" hidden></progress>
+  <div id="redTarget"></div><div id="hint"></div>
+</div>
+<script type="module" src="/record.js"></script>
+</html>

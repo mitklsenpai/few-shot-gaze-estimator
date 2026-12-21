@@ -3,6 +3,7 @@ import {cpSync, existsSync, mkdirSync, readFileSync, writeFileSync} from 'node:f
 import {createHash} from 'node:crypto'
 import art from './scene.js'
 const standalone=process.argv.includes('--static')
+const benchmark=process.argv.includes('--staging')
 const outdir=standalone?'dist-static':'dist'
 const api=standalone||process.env.GAZE_CLIENT_ONLY==='1'?'':process.env.GAZE_API??(process.env.VERCEL?'':'http://127.0.0.1:8791')
 const board=process.env.GAZE_BOARD??'https://gazelab-ranking.few-shot-gaze-estimator.workers.dev'
@@ -28,4 +29,9 @@ cpSync('node_modules/@mediapipe/tasks-vision/wasm',outdir+'/wasm',{recursive:tru
 writeFileSync(outdir+'/lake.svg',art)
 for(const file of ['LICENSE','NOTICE'])cpSync('node_modules/@paper-design/shaders/'+file,outdir+'/paper-shaders-'+file+'.txt')
 await build({entryPoints:['app.js'],external:['/flame-*.webp'],bundle:true,minify:true,outdir,format:'esm',splitting:true,
-  loader:{'.woff2':'file','.woff':'file'},define:{API_URL:JSON.stringify(api),BOARD_URL:JSON.stringify(board)}})
+  loader:{'.woff2':'file','.woff':'file'},define:{API_URL:JSON.stringify(api),BOARD_URL:JSON.stringify(board),
+    BENCHMARK_ENABLED:JSON.stringify(benchmark)}})
+if(benchmark){
+  const {buildBenchmark}=await import('../../tests/recording/build.mjs')
+  await buildBenchmark(build,outdir)
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GazeLab · Kiểm tra mống mắt</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10121e;color:#edf1ff;font:16px/1.5 "Segoe UI",sans-serif}
+main{width:min(1080px,94vw);margin:4vh auto}header,section,nav{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between}h1{font-size:28px;margin:0}small{color:#b4a6ff;letter-spacing:.12em}
+button{background:#bdadff;color:#121329;border:none;border-radius:10px;padding:12px 18px;font:600 16px "Segoe UI";cursor:pointer}
+button:disabled{opacity:.5}p{color:#c7ccdf}section>div{flex:1 1 340px}canvas{display:block;width:100%;background:#070913;border-radius:14px}
+h3{margin:10px 0 5px;font-size:15px}nav{margin:16px 0}input{accent-color:#a892ff}strong{color:#56f6bc}b{color:#ffbb54}
+</style>
+<main>
+<header><div><small>GAZELAB / MEDIAPIPE</small><h1>Kiểm tra mống mắt</h1></div>
+<button id="start">Bật webcam</button></header>
+<p id="status" role="status">Đặt mặt giữa khung hình. Không cần hiệu chỉnh.</p>
+<section><div><canvas id="full" width="960" height="540"></canvas></div>
+<div><h3>Mắt trái của bạn · 473</h3><canvas id="left" width="720" height="192"></canvas>
+<h3>Mắt phải của bạn · 468</h3><canvas id="right" width="720" height="192"></canvas></div></section>
+<nav><button id="pause" disabled>Tạm dừng</button><label><input id="marks" type="checkbox" checked> Hiện điểm MediaPipe</label>
+<strong>＋ Tâm và 4 điểm viền mống mắt</strong><b>● Khóe và mí mắt</b></nav>
+<p>Ảnh gương · Nhìn lần lượt sang trái, phải, lên và xuống. Tạm dừng rồi bật/tắt điểm để so với ảnh gốc. Hình ảnh chỉ xử lý trên máy, không ghi video.</p>
+<video hidden playsinline muted></video></main>
+<script type="module" src="/iris.js"></script>
+</html>

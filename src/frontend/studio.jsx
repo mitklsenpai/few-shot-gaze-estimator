@@ -12,6 +12,7 @@ import {
   Focus,
   Settings2,
   Timer,
+  Gauge,
   Download,
   Maximize,
   History,
@@ -57,6 +58,12 @@ function Navigation() {
             {id === 'history' && <small id="count">0</small>}
           </Button>
         ))}
+        {BENCHMARK_ENABLED && (
+          <Button variant="ghost" aria-label="Benchmark" title="Benchmark"
+            onClick={() => location.assign('/benchmark.html')}>
+            <Gauge />Benchmark
+          </Button>
+        )}
       </nav>
       <div className="account">
         <Button
