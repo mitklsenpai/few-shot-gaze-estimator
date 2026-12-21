@@ -5,6 +5,7 @@ import {alignLivePoint,irisCalibration,irisTracker,steadyFilter,pursuitFilter} f
 import {measureCenterX} from '../../src/frontend/live-center.js'
 import {faceSlope} from '../../src/frontend/head-pose.js'
 import {displayStrategy} from '../recording/strategies.mjs'
+import {startRecording} from '../recording/auto-record.mjs'
 import {collect,predictSample} from '../../src/frontend/tracking.js'
 import {liveHeatmap,liveWindow,replayWindow} from '../../src/frontend/live-heatmap.js'
 
@@ -17,6 +18,7 @@ const grid=[center,[.08,.08],[.5,.08],[.92,.08],[.92,.5],[.92,.92],[.5,.92],[.08
 const clock=start=>({epoch:0,done:false,elapsed:()=>performance.now()-start})
 const duration=42000
 const calibrationMode=$('#calibrationMode')
+const autoRecord=$('#autoRecord')
 if(calibrationMode)import('../recording/browser.mjs').then(m=>m.setupImport()).catch(e=>{status.textContent=e.message})
 const versionSelect=$('#version')
 const centerHint=$('#schedule').textContent
@@ -58,7 +60,7 @@ async function fit(signal,predict){
   return {...calibrate(points,'p06-eye-v1'),iris:irisCalibration(points)}
 }
 
-async function measure(signal,runtime,calibration,version,label){
+async function measure(signal,runtime,calibration,version,label,recorder){
   const viewport={width:innerWidth,height:innerHeight,dpr:devicePixelRatio}
   const diagnostics={losses:[],skippedBusy:0}
   const track=irisTracker(calibration,runtime.predict,diagnostics,signal)
@@ -84,9 +86,14 @@ async function measure(signal,runtime,calibration,version,label){
   }else if(aligned){
     hint.textContent='Nhìn vào tâm chấm đỏ trong 3 giây để căn vùng nhìn'
     liveShiftX=await measureCenterX(video,signal,calibration,runtime.predict)
+  }else if(recorder){
+    hint.textContent='Nhìn vào tâm chấm đỏ trong 3 giây'
+    await pause(3000)
+    signal.throwIfAborted()
   }
   const targets=[],samples=[]
   const zero=performance.now(),timer=clock(zero)
+  recorder?.beginScan(zero)
   let frame
   function present(){
     const t=timer.elapsed()
@@ -121,6 +128,7 @@ async function measure(signal,runtime,calibration,version,label){
 
 let session,runtime,pending
 function stop(){
+  if(autoRecord)$('#recording').hidden=true
   session?.abort()
   session=runtime=null
   video.srcObject?.getTracks().forEach(track=>track.stop())
@@ -216,6 +224,7 @@ button.onclick=async()=>{
     const versions=versionSelect.value==='paired'?['steady-v1','heat-v3']:[versionSelect.value]
     if(versions.length===2&&Math.random()<.5)versions.reverse()
     const pairId=crypto.randomUUID(),runs=[]
+    if(autoRecord)$('#savedVideos').replaceChildren()
     for(const [i,version] of versions.entries()){
       const label='Lượt '+(i+1)+' / '+versions.length
       progress.hidden=true
@@ -223,7 +232,31 @@ button.onclick=async()=>{
       hint.textContent=i?'Nghỉ 5 giây · Giữ nguyên tư thế, nhìn lại vào tâm':'Sắp đo · '+label
       await pause(i?5000:1700)
       signal.throwIfAborted()
-      const result=await measure(signal,runtime,calibration,version,label)
+      const recorder=autoRecord?.checked?startRecording(video,signal):null
+      if(recorder)$('#recording').hidden=false
+      const result=await measure(signal,runtime,calibration,version,label,recorder)
+      if(recorder){
+        $('#recording').hidden=true
+        hint.textContent='Đang lưu video…'
+        const line=document.createElement('p')
+        try{
+          const {metadata,video:clip}=await recorder.finish(result.targets)
+          const {saveVideo}=await import('../recording/browser.mjs')
+          signal.throwIfAborted()
+          const profile={id:crypto.randomUUID(),calibration,camera:result.camera,viewport:result.viewport}
+          const id=await saveVideo(profile,{...metadata,version},clip)
+          const link=document.createElement('a')
+          link.href='/record.html?selected='+encodeURIComponent(id)
+          link.style.color='#8ae8c3'
+          link.textContent='Đã lưu '+label+' · Mở video để chạy lại →'
+          line.append(link)
+          calibrationMode.add(new Option(new Date(id).toLocaleString('vi-VN'),id))
+        }catch(e){
+          signal.throwIfAborted()
+          line.textContent='Không lưu được video. '+e.message
+        }
+        $('#savedVideos').append(line)
+      }
       signal.throwIfAborted()
       runs.push({...result,pairId,order:i+1})
     }

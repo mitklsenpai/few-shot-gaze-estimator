@@ -8,6 +8,7 @@ Build bằng `npm --prefix src/frontend run build:static -- --staging` trong th�
 - Nhập gói một lần trong tab Benchmark. Trình duyệt kiểm tra mã băm video rồi lưu vào IndexedDB riêng của tên miền staging. Không gửi video lên máy chủ. Dùng cùng trình duyệt và hồ sơ cho các lần sau.
 - **Test bằng video gốc** chạy lại toàn bộ video và so sánh bản lọc theo độ nhiễu với đối chứng. Có thể xóa từng video hoặc ghi lượt mới.
 - **Test thủ công** cho phép tự hiệu chỉnh hoặc chọn hiệu chỉnh của bản ghi đã nhập. Giữ nguyên camera, màn hình, mức zoom và tư thế nếu dùng lại hiệu chỉnh. Vì kết quả chạy tay chỉ hiển thị trên trang, hãy lưu lại số liệu trước khi rời trang.
+- Bật **Tự động ghi video benchmark** trước khi chạy Test thủ công để lưu webcam không âm thanh, hiệu chỉnh và thời gian chấm của từng lượt. Trang bỏ qua phần hiệu chỉnh và thời gian nghỉ. Esc hủy lượt đang ghi. Sau khi lưu, mở liên kết dưới kết quả hoặc chọn lượt theo ngày giờ trong **Test bằng video gốc**. Bản ghi chỉ có trong trình duyệt hiện tại, có thể mất nếu xóa dữ liệu trang. Việc ghi hình có thể làm giảm tốc độ lấy mẫu trên máy yếu.
 
 Chạy từ thư mục gốc trên máy có Python 3.11+, Playwright Chromium, Node và các gói của `src/frontend`. Server dùng model, WASM và worker trong `src/frontend/dist-static`. Nếu chưa có build hoặc vừa thay worker/model, chạy `npm --prefix src/frontend run build:static` trước. Mã nhận diện, tracking và bộ lọc được đọc lại ở mỗi lượt chạy đầy đủ.
 

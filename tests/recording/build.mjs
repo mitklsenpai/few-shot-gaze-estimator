@@ -30,7 +30,10 @@ export async function buildBenchmark(build,outdir){
     if(name==='benchmark')html=html.replace('<option value="center-v4">',
       '<option value="pose-x-stable">Lọc theo độ nhiễu</option><option value="pose-x">Phản hồi nhanh</option><option value="center-v4">')
       .replace('<figure>',`<label>Hiệu chỉnh <select id="calibrationMode"><option value="">Tự hiệu chỉnh 9 điểm</option></select></label>
-        ${picker}<figure>`).replace('trong suốt 9 điểm hiệu chỉnh','khi tự hiệu chỉnh hoặc dùng lại hiệu chỉnh gốc')
+        ${picker}<label><input type="checkbox" id="autoRecord"> Tự động ghi video benchmark</label>
+        <p><small>Ghi webcam không âm thanh sau hiệu chỉnh, 45 giây mỗi lượt. Chỉ lưu trong trình duyệt này. Esc để hủy.</small></p>
+        <div id="savedVideos"></div><figure>`).replace('trong suốt 9 điểm hiệu chỉnh','khi tự hiệu chỉnh hoặc dùng lại hiệu chỉnh gốc')
+      .replace('<div id="stage" hidden>','<div id="stage" hidden><strong id="recording" hidden style="position:absolute;top:12px;right:18px;color:#ff6779;z-index:2">● Đang ghi</strong>')
       .replace('Kết quả tự lưu trên máy gồm tọa độ, thời gian và thông số đo.', 'Kết quả hiển thị trên trang.')
     else html=html.replace(/<h1>.*?<figure>/s,`<h1>Test bằng video gốc</h1>
       <p>Chọn bản ghi để so sánh bản mới và bản đối chứng trên cùng lượt nhìn, không cần bật webcam.</p>

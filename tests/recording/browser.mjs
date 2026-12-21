@@ -21,6 +21,12 @@ async function access(op,...args){
   })
 }
 
+export async function saveVideo(profile,metadata,video){
+  const id=new Date().toISOString()
+  await access('put',{profile,metadata,video},id)
+  return id
+}
+
 export async function local(path,body,headers){
   if(path==='/profile')return body?access('put',JSON.parse(body),'profile'):access('get','profile')
   if(path!=='/record')throw Error('Yêu cầu không hợp lệ.')
@@ -28,9 +34,7 @@ export async function local(path,body,headers){
   const metadata=JSON.parse(await body.slice(0,size).text())
   const profile=await access('get','profile')
   if(profile?.id!==metadata.profileId)throw Error('Hiệu chỉnh đã thay đổi.')
-  const id=new Date().toISOString()
-  await access('put',{profile,metadata,video:body.slice(size)},id)
-  return id
+  return saveVideo(profile,metadata,body.slice(size))
 }
 
 async function importFile(file){
